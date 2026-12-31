@@ -344,6 +344,30 @@
   .grow .tm { margin-right: auto; font-size: 0.64rem; color: var(--muted); }
   .goals .gnote { font-size: 0.66rem; color: var(--muted); padding: 2px 2px 0; }
   .hidden { display: none; }
+  /* favourites */
+  .favbar { align-items: center; }
+  .favbar .fchip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; }
+  .favbar .fchip img { width: 18px; height: 18px; object-fit: contain; display: block; }
+  .favbar .fchip .rm { color: var(--muted); font-weight: 800; margin-right: 2px; }
+  .fav-btn {
+    position: absolute; top: 10px; left: 52px; z-index: 3;
+    background: rgba(250,204,21,.12); color: #fde68a; border: 1px solid rgba(250,204,21,.35);
+    border-radius: 10px; padding: 7px 11px; font-size: 0.76rem; font-weight: 800;
+    font-family: inherit; cursor: pointer;
+  }
+  .fav-btn.on { background: rgba(250,204,21,.28); color: #fef3c7; border-color: rgba(250,204,21,.65); }
+  .game .favmark { color: #fbbf24; font-size: 0.7rem; margin-right: 3px; }
+  /* settings */
+  .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--card-2); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; }
+  .set-row .lbl { font-size: 0.86rem; font-weight: 700; }
+  .set-row .sub { font-size: 0.68rem; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+  .sw { width: 46px; height: 26px; border-radius: 999px; border: 1px solid var(--border); background: #22303f; position: relative; cursor: pointer; flex: 0 0 auto; transition: background 0.18s; }
+  .sw::after { content: ""; position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; background: #7d8fa4; transition: transform 0.18s, background 0.18s; }
+  .sw.on { background: rgba(34,197,94,.35); border-color: rgba(34,197,94,.6); }
+  .sw.on::after { transform: translateX(-20px); background: #22c55e; }
+  .set-note { font-size: 0.72rem; color: var(--muted); line-height: 1.7; padding: 10px 4px; }
+  .offline-note { display: none; background: rgba(250,204,21,.14); color: #fde68a; border: 1px solid rgba(250,204,21,.3); border-radius: 10px; font-size: 0.7rem; font-weight: 700; padding: 6px 10px; margin-bottom: 8px; }
+  .offline-note.show { display: block; }
 </style>
 </head>
 <body>
@@ -352,6 +376,7 @@
   <div class="hdr-right">
     <span class="stamp" id="stamp"></span>
     <a class="icon-btn" id="about" href="https://ahme2345670-design.github.io/matach/landing.html" title="عن التطبيق" target="_blank" rel="noopener">ℹ</a>
+    <button class="icon-btn" id="bell" title="الإشعارات">🔔</button>
     <button class="icon-btn" id="refresh" title="تحديث">↻</button>
   </div>
 </header>
@@ -363,6 +388,8 @@
       <div class="dlabel" id="dateLabel"></div>
       <button id="nextDay" aria-label="اليوم التالي">‹</button>
     </div>
+    <div class="offline-note" id="offlineNote"></div>
+    <div class="chips favbar" id="favBar"></div>
     <div class="chips" id="filters"></div>
     <div class="kpis" id="kpis"></div>
     <div id="matchesList"></div>
@@ -405,6 +432,7 @@
   <div class="sheet-grip"></div>
   <div class="sheet-head">
     <button class="sheet-close" id="teamClose" aria-label="قفل">✕</button>
+    <button class="fav-btn" id="teamFav">☆ تابع</button>
     <div class="team-head">
       <img id="teamCrest" alt="" />
       <div>
@@ -442,6 +470,16 @@
   <div class="sheet-body" id="playerBody"></div>
 </div>
 
+<div class="sheet-backdrop" id="setBackdrop"></div>
+<div class="sheet" id="setSheet" role="dialog" aria-modal="true" aria-label="الإعدادات">
+  <div class="sheet-grip"></div>
+  <div class="sheet-head">
+    <button class="sheet-close" id="setClose" aria-label="قفل">✕</button>
+    <div class="sheet-comp">الإشعارات والمفضلة</div>
+  </div>
+  <div class="sheet-body" id="setBody"></div>
+</div>
+
 <nav class="bottomnav">
   <button data-tab="matches" class="active"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.6l3 2.2-1.1 3.5h-3.8L9 9.8z" fill="currentColor" stroke="none"/><path d="M12 3.5v4.1M4.2 10.2l4.8-.4M19.8 10.2l-4.8-.4M7 19.6l2.1-4.3M17 19.6l-2.1-4.3"/></svg></i>الماتشات</button>
   <button data-tab="table"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M3.5 14.5h17M9 9.5v10"/></svg></i>الترتيب</button>
@@ -473,6 +511,7 @@
   ];
 
   var FILTERS = [
+    { key: "favs", label: "مفضلتي" },
     { key: "important", label: "المهم" },
     { key: "football", label: "كل كورة" },
     { key: "egypt", label: "مصر" },
@@ -595,6 +634,8 @@
     var c = comps[g.competitionId];
     if (!c) return false;
     switch (state.filter) {
+      case "favs":
+        return isFav((g.homeCompetitor || {}).id) || isFav((g.awayCompetitor || {}).id);
       case "important":
         return c.sportId === 1 && (MAJOR.indexOf(c.id) !== -1 || isCup(c) || c.countryId === 131);
       case "football": return c.sportId === 1;
@@ -630,8 +671,17 @@
         (payload.games || []).forEach(function (g) { games.push(g); });
       });
       renderMatches(games, comps);
+      saveCache("matches", dateStr, { games: games, comps: comps });
+      hideOfflineNote();
       $("stamp").textContent = "آخر تحديث " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Africa/Cairo" });
     }).catch(function (err) {
+      var cached = loadCache("matches", dateStr);
+      if (cached && cached.d && (cached.d.games || []).length) {
+        renderMatches(cached.d.games, cached.d.comps || {});
+        showOfflineNote(cached.t);
+        $("stamp").textContent = "آخر بيانات محفوظة";
+        return;
+      }
       list.innerHTML = "";
       var s = el("div", "state", "مفيش نت أو السيرفر مش راضي يرد. اتأكد من الاتصال وجرب تاني.");
       var b = el("button", null, "جرب تاني");
@@ -688,7 +738,10 @@
 
     if (!shown.length) {
       list.innerHTML = "";
-      list.appendChild(el("div", "state", state.filter === "football" ? "مفيش ماتشات كورة في اليوم ده." : "مفيش ماتشات في القسم ده النهاردة."));
+      list.appendChild(el("div", "state",
+        state.filter === "favs"
+          ? (favs.length ? "فرقك مش بتلعب النهاردة." : "لسه مضفتش فرق. افتح صفحة أي فريق ودوس «☆ تابع».")
+          : state.filter === "football" ? "مفيش ماتشات كورة في اليوم ده." : "مفيش ماتشات في القسم ده النهاردة."));
       return;
     }
 
@@ -699,6 +752,14 @@
     var keys = Object.keys(byComp).sort(function (a, b) {
       return compPriority(comps[a]) - compPriority(comps[b]);
     });
+    // when he follows teams, their competitions move to the top of the day
+    if (favs.length && state.filter !== "favs") {
+      keys.sort(function (a, b) {
+        var fa = byComp[a].some(function (g) { return isFav((g.homeCompetitor || {}).id) || isFav((g.awayCompetitor || {}).id); }) ? 0 : 1;
+        var fb = byComp[b].some(function (g) { return isFav((g.homeCompetitor || {}).id) || isFav((g.awayCompetitor || {}).id); }) ? 0 : 1;
+        return fa - fb;
+      });
+    }
 
     list.innerHTML = "";
     keys.forEach(function (cid) {
@@ -727,6 +788,7 @@
           badge.textContent = hhmm(g.startTime);
         }
         top.appendChild(badge);
+        if (isFav(home.id) || isFav(away.id)) top.appendChild(el("span", "favmark", "★"));
         top.appendChild(el("span", null, st === "live" ? (g.statusText || "") : st === "soon" ? "" : hhmm(g.startTime)));
         card.appendChild(top);
 
@@ -824,8 +886,12 @@
       var s = (d.standings || [])[0];
       if (!s) throw new Error("no standings");
       state.standings[id] = s;
+      saveCache("standings", String(id), s);
+      hideOfflineNote();
       renderStandings(s);
     }).catch(function () {
+      var cached = loadCache("standings", String(id));
+      if (cached && cached.d) { renderStandings(cached.d); showOfflineNote(cached.t); return; }
       box.innerHTML = "";
       var e = el("div", "state", "الترتيب مش راضي ييجي دلوقتي. جرب تاني.");
       var b = el("button", null, "جرب تاني");
@@ -987,8 +1053,18 @@
       state.news = items;
       state.newsAt = Date.now();
       renderNews(items);
+      saveCache("news", "list", items.slice(0, 25).map(function (n) {
+        return { title: n.title, url: n.url, image: n.image, publishDate: n.publishDate };
+      }));
+      hideOfflineNote();
       loadArticles(function () { });
     }).catch(function () {
+      var cached = loadCache("news", "list");
+      if (cached && cached.d && cached.d.length) {
+        renderNews(cached.d);
+        showOfflineNote(cached.t);
+        return;
+      }
       box.innerHTML = "";
       box.appendChild(el("div", "state", "الأخبار مش راضية تيجي دلوقتي، جرب بعد شوية."));
     });
@@ -1978,8 +2054,299 @@
     bench(awayMem, away, false);
   }
 
+  /* ---------- favourites (local, no account) ---------- */
+  var FAV_KEY = "matach.favs.v1";
+  var SET_KEY = "matach.settings.v1";
+
+  function readJSON(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      var v = JSON.parse(raw);
+      return v == null ? fallback : v;
+    } catch (e) { return fallback; }
+  }
+  function writeJSON(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { }
+  }
+
+  var favs = readJSON(FAV_KEY, []);
+  if (!Array.isArray(favs)) favs = [];
+
+  var settings = readJSON(SET_KEY, { goals: true, kickoff: true, remind: true });
+  if (typeof settings.goals !== "boolean") settings.goals = true;
+  if (typeof settings.kickoff !== "boolean") settings.kickoff = true;
+  if (typeof settings.remind !== "boolean") settings.remind = true;
+
+  function isFav(id) {
+    if (id == null) return false;
+    for (var i = 0; i < favs.length; i++) if (String(favs[i].id) === String(id)) return true;
+    return false;
+  }
+  function favTeam(id, name, color, imageVersion) {
+    if (id == null) return;
+    if (isFav(id)) {
+      favs = favs.filter(function (f) { return String(f.id) !== String(id); });
+    } else {
+      favs.push({ id: id, name: name || "", color: color || "", iv: imageVersion || null });
+    }
+    writeJSON(FAV_KEY, favs);
+    renderFavBar();
+    renderFilters();
+    if (state.tab === "matches") loadMatches(false);
+    updateTeamFavBtn();
+    pushFavouritesToNative();
+  }
+  function renderFavBar() {
+    var bar = $("favBar");
+    if (!bar) return;
+    bar.innerHTML = "";
+    if (!favs.length) { bar.classList.add("hidden"); return; }
+    bar.classList.remove("hidden");
+    favs.forEach(function (f) {
+      var b = el("button", "chip fchip");
+      var im = el("img");
+      im.src = imgTeam(f.id, f.iv);
+      im.alt = "";
+      im.onerror = function () { im.remove(); };
+      b.appendChild(im);
+      b.appendChild(el("span", null, f.name || "فريق"));
+      var rm = el("span", "rm", "✕");
+      rm.onclick = function (e) {
+        e.stopPropagation();
+        favTeam(f.id, f.name);
+      };
+      b.appendChild(rm);
+      b.onclick = function () { openTeam(f.id, f.name); };
+      bar.appendChild(b);
+    });
+  }
+  function updateTeamFavBtn() {
+    var b = $("teamFav");
+    if (!b) return;
+    var on = teamState.id != null && isFav(teamState.id);
+    b.textContent = on ? "★ متابع" : "☆ تابع";
+    b.classList.toggle("on", on);
+  }
+
+  /* the APK exposes a native bridge; the web page just keeps them locally */
+  function pushFavouritesToNative() {
+    try {
+      if (window.FavBridge && window.FavBridge.save) {
+        window.FavBridge.save(JSON.stringify({
+          teams: favs.map(function (f) { return { id: f.id, name: f.name }; }),
+          goals: !!settings.goals,
+          kickoff: !!settings.kickoff,
+          remind: !!settings.remind
+        }));
+      }
+    } catch (e) { }
+  }
+
+  /* ---------- settings sheet ---------- */
+  function openSettings() {
+    renderSettings();
+    $("setSheet").classList.add("show");
+    $("setBackdrop").classList.add("show");
+    document.body.style.overflow = "hidden";
+  }
+  function closeSettings() {
+    $("setSheet").classList.remove("show");
+    $("setBackdrop").classList.remove("show");
+    document.body.style.overflow = "";
+  }
+  function askNotificationPermission() {
+    try {
+      if (window.FavBridge && window.FavBridge.askNotifications) {
+        window.FavBridge.askNotifications();
+        return;
+      }
+    } catch (e) { }
+    try {
+      if (window.Notification && Notification.permission === "default") Notification.requestPermission();
+    } catch (e) { }
+  }
+  function renderSettings() {
+    var body = $("setBody");
+    if (!body) return;
+    body.innerHTML = "";
+
+    var head = el("div", "comp-head");
+    head.appendChild(el("b", null, "فرقي المفضلة"));
+    head.appendChild(el("span", null, favs.length + " فريق"));
+    body.appendChild(head);
+
+    if (!favs.length) {
+      body.appendChild(el("div", "sheet-msg", "لسه مضفتش فرق. افتح صفحة أي فريق ودوس «☆ تابع» وهتلاقي ماتشاته الأول هنا."));
+    } else {
+      favs.forEach(function (f) {
+        var row = el("div", "player-row");
+        var im = el("img");
+        im.src = imgTeam(f.id, f.iv);
+        im.alt = "";
+        im.onerror = function () { im.remove(); };
+        row.appendChild(im);
+        var info = el("div");
+        info.appendChild(el("div", "pn", f.name || "فريق"));
+        row.appendChild(info);
+        var x = el("button", "chip", "شيل");
+        x.style.marginRight = "auto";
+        x.onclick = function (e) { e.stopPropagation(); favTeam(f.id, f.name); renderSettings(); };
+        row.appendChild(x);
+        row.onclick = function () { closeSettings(); openTeam(f.id, f.name); };
+        body.appendChild(row);
+      });
+    }
+
+    var h2 = el("div", "comp-head");
+    h2.appendChild(el("b", null, "الإشعارات"));
+    body.appendChild(h2);
+
+    function toggleRow(label, sub, key) {
+      var row = el("div", "set-row");
+      var left = el("div");
+      left.appendChild(el("div", "lbl", label));
+      if (sub) left.appendChild(el("div", "sub", sub));
+      row.appendChild(left);
+      var sw = el("button", "sw" + (settings[key] ? " on" : ""));
+      sw.setAttribute("aria-label", label);
+      sw.onclick = function () {
+        settings[key] = !settings[key];
+        writeJSON(SET_KEY, settings);
+        sw.classList.toggle("on", settings[key]);
+        if (settings[key]) askNotificationPermission();
+        pushFavouritesToNative();
+        refreshWatch();
+      };
+      row.appendChild(sw);
+      body.appendChild(row);
+    }
+
+    toggleRow("إشعارات الأهداف", "لما فريق من فرقك يسجل", "goals");
+    toggleRow("إشعار بداية الماتش", "لما ماتش فريقك يبدأ", "kickoff");
+    toggleRow("تذكير قبل الماتش", "تنبيه قبل الانطلاق بـ٣٠ دقيقة", "remind");
+
+    body.appendChild(el("div", "set-note",
+      "الإشعارات دي بتشتغل من جوه التطبيق: وهو مفتوح أو في الخلفية بيفحص النتايج كل دقيقة. "
+      + "لو قفلت التطبيق خالص (سحبته من قائمة التشغيل) مفيش إشعارات هتوصلك، لأن ده محتاج سيرفر إشعارات مدفوع. "
+      + "نسخة الويب بتوري التنبيه جوه الصفحة بس."));
+  }
+
+  /* ---------- live watch: goals / kick-off / 30-minute reminder ---------- */
+  var watchState = { seen: {}, reminded: {}, timer: null, busy: false };
+
+  function notifSupported() {
+    try { return !!(window.FavBridge && window.FavBridge.notify); } catch (e) { return false; }
+  }
+  function pushNotification(title, body) {
+    try {
+      if (window.FavBridge && window.FavBridge.notify) { window.FavBridge.notify(title, body); return true; }
+    } catch (e) { }
+    try {
+      if (window.Notification && Notification.permission === "granted") {
+        new Notification(title, { body: body, icon: imgTeam(0, 1) });
+        return true;
+      }
+    } catch (e) { }
+    toast(title + " — " + body);
+    return false;
+  }
+  function toast(text) {
+    var t = el("div", "toast", text);
+    t.style.cssText = "position:fixed;bottom:78px;right:12px;left:12px;z-index:80;background:#16212e;"
+      + "border:1px solid rgba(34,197,94,.4);color:#e8f5ee;border-radius:12px;padding:11px 14px;"
+      + "font-size:0.82rem;font-weight:700;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.45)";
+    document.body.appendChild(t);
+    setTimeout(function () { t.remove(); }, 4200);
+  }
+
+  function watchTick() {
+    if (!favs.length) return;
+    if (!(settings.goals || settings.kickoff || settings.remind)) return;
+    if (watchState.busy) return;
+    watchState.busy = true;
+    var ids = favs.map(function (f) { return f.id; });
+    var d = apiDate(dayDate(0));
+    var url = API + "games/allscores/?" + Q + "&sports=1&startDate=" + encodeURIComponent(d) + "&endDate=" + encodeURIComponent(d);
+    getJSON(url).then(function (payload) {
+      (payload.games || []).forEach(function (g) {
+        var home = g.homeCompetitor || {}, away = g.awayCompetitor || {};
+        var mine = ids.indexOf(home.id) !== -1 || ids.indexOf(away.id) !== -1;
+        if (!mine) return;
+        var st = statusOf(g);
+        var key = String(g.id);
+        var label = (home.name || "") + " × " + (away.name || "");
+        var hs = Number(home.score), as = Number(away.score);
+        var score = (hs >= 0 && as >= 0) ? (hs + "-" + as) : "";
+
+        if (st === "live" && settings.goals) {
+          var prev = watchState.seen[key];
+          if (prev && prev.live && prev.score !== score && score) {
+            pushNotification("هدف! ⚽", label + " — " + score);
+          }
+        }
+        if (st === "live" && settings.kickoff) {
+          var p2 = watchState.seen[key];
+          if (p2 && !p2.live) pushNotification("الماتش بدأ", label);
+        }
+        if (st === "soon" && settings.remind) {
+          var mins = (new Date(g.startTime).getTime() - Date.now()) / 60000;
+          if (mins > 0 && mins <= 31 && !watchState.reminded[key]) {
+            watchState.reminded[key] = true;
+            pushNotification("فاضل نص ساعة", label + " — " + hhmm(g.startTime));
+          }
+        }
+        watchState.seen[key] = { live: st === "live", score: score, st: st };
+      });
+    }).catch(function () { }).then(function () { watchState.busy = false; });
+  }
+  function refreshWatch() {
+    if (watchState.timer) { clearInterval(watchState.timer); watchState.timer = null; }
+    if (!favs.length || !(settings.goals || settings.kickoff || settings.remind)) return;
+    watchTick();
+    watchState.timer = setInterval(function () {
+      if (document.hidden) return;
+      watchTick();
+    }, 60000);
+  }
+
+  /* ---------- offline cache ---------- */
+  var CACHE_KEY = "matach.cache.v1";
+  var memCache = readJSON(CACHE_KEY, {});
+
+  function saveCache(kind, key, data) {
+    try {
+      memCache[kind + "|" + key] = { t: Date.now(), d: data };
+      var keys = Object.keys(memCache);
+      if (keys.length > 40) {
+        keys.sort(function (a, b) { return (memCache[a].t || 0) - (memCache[b].t || 0); });
+        while (keys.length > 40) { delete memCache[keys.shift()]; }
+      }
+      writeJSON(CACHE_KEY, memCache);
+    } catch (e) { }
+  }
+  function loadCache(kind, key) {
+    var c = memCache[kind + "|" + key];
+    if (!c) return null;
+    if (Date.now() - (c.t || 0) > 3 * 24 * 3600 * 1000) return null;
+    return c;
+  }
+  function showOfflineNote(ts) {
+    var n = $("offlineNote");
+    if (!n) return;
+    var when = ts ? new Date(ts).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Africa/Cairo" }) : "";
+    n.textContent = when
+      ? "مفيش نت دلوقتي — بتراجع آخر بيانات محفوظة الساعة " + when
+      : "مفيش نت دلوقتي — بتراجع آخر بيانات محفوظة";
+    n.classList.add("show");
+  }
+  function hideOfflineNote() {
+    var n = $("offlineNote");
+    if (n) n.classList.remove("show");
+  }
+
   /* ---------- team page ---------- */
-  var teamState = { open: false, cache: {} };
+  var teamState = { open: false, cache: {}, id: null };
 
   /* ---------- player page ---------- */
   var playerState = { open: false, cache: {} };
@@ -2088,6 +2455,8 @@
   }
 
   function openTeam(id, fallbackName) {
+    teamState.id = id;
+    updateTeamFavBtn();
     $("teamName").textContent = fallbackName || "";
     $("teamSub").textContent = "";
     $("teamCrest").src = imgTeam(id, 1);
@@ -2258,6 +2627,14 @@
   loadTv();
   $("rdBack").onclick = function () { closeReader(false); };
   window.addEventListener("popstate", function () { closeReader(true); });
+  $("teamFav").onclick = function () {
+    if (teamState.id == null) return;
+    var nm = $("teamName").textContent || "";
+    favTeam(teamState.id, nm);
+  };
+  $("bell").onclick = openSettings;
+  $("setClose").onclick = closeSettings;
+  $("setBackdrop").onclick = closeSettings;
   $("teamClose").onclick = closeTeam;
   $("teamBackdrop").onclick = closeTeam;
   $("playerBackdrop").onclick = closePlayer;
@@ -2284,8 +2661,16 @@
   };
 
   renderFilters();
+  renderFavBar();
   renderLeagueChips();
+  pushFavouritesToNative();
+  refreshWatch();
   setTab("matches");
+
+  window.addEventListener("online", function () { hideOfflineNote(); });
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) { hideOfflineNote(); watchTick(); }
+  });
 
   // refresh live scores every 60s while the matches tab is open
   setInterval(function () {
