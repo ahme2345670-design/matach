@@ -320,6 +320,22 @@
   .ev .pill.sub { background: rgba(147,163,184,.16); color: #cbd8e6; }
   .ev .nm { font-size: 0.8rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ev .tm { margin-right: auto; font-size: 0.66rem; color: var(--muted); }
+  .ev .txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .ev .as { font-size: 0.68rem; color: var(--muted); }
+  .ev .as b { color: var(--accent-2); font-weight: 700; }
+  .ev .as i { color: #fbbf24; font-style: normal; font-weight: 700; }
+  .goals { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; }
+  .goals .gt { font-size: 0.74rem; font-weight: 800; color: var(--muted); margin: 2px 0; }
+  .grow { display: flex; align-items: center; gap: 8px; background: var(--card-2); border-radius: 10px; padding: 7px 10px; border-right: 3px solid var(--accent-2); }
+  .grow.away { border-right-color: #46607d; }
+  .grow .gmin { font-size: 0.72rem; font-weight: 800; color: var(--muted); min-width: 30px; }
+  .grow .gtxt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .grow .gname { font-size: 0.82rem; font-weight: 800; }
+  .grow .gsub { font-size: 0.68rem; color: var(--muted); }
+  .grow .gsub b { color: var(--accent-2); font-weight: 700; }
+  .grow .gsub i { color: #fbbf24; font-style: normal; font-weight: 700; }
+  .grow .tm { margin-right: auto; font-size: 0.64rem; color: var(--muted); }
+  .goals .gnote { font-size: 0.66rem; color: var(--muted); padding: 2px 2px 0; }
   .hidden { display: none; }
 </style>
 </head>
@@ -1221,9 +1237,9 @@
     setSheetView("stats");
     loadStats(g.id, home.id, away.id);
     var isLive = statusOf(g) === "live";
-    $("tabLive").classList.toggle("hidden", !isLive);
-    if (isLive) startLive(g);
-    else stopLive();
+    $("tabLive").textContent = isLive ? "مباشر" : "الأهداف";
+    $("tabLive").classList.remove("hidden");
+    startLive(g);
   }
 
   function setSheetView(view) {
@@ -1357,7 +1373,7 @@
       }).catch(function () { });
     }
     tick();
-    liveState.timer = setInterval(tick, 25000);
+    if (statusOf(g) === "live") liveState.timer = setInterval(tick, 25000);
   }
 
   function applyLive(d) {
@@ -1381,20 +1397,87 @@
       : "مباشر" + (mins ? " " + mins : "") + (g.statusText ? " · " + g.statusText : "");
     if (ended) {
       stopLive();
-      $("tabLive").classList.add("hidden");
-      if (sheetState.view === "live") setSheetView("stats");
+      $("tabLive").textContent = "الأهداف";
+      if (sheetState.view === "live") renderLive();
     } else if (sheetState.view === "live") {
       renderLive();
     }
   }
 
-  function eventKind(name) {
-    var n = name || "";
-    if (/هدف|goal/i.test(n)) return { cls: "goal", label: "هدف" };
-    if (/أحمر|red/i.test(n)) return { cls: "red", label: "أحمر" };
-    if (/أصفر|yellow/i.test(n)) return { cls: "card", label: "أصفر" };
-    if (/Substitution|تبديل/i.test(n)) return { cls: "sub", label: "تبديل" };
-    return { cls: "sub", label: n || "حدث" };
+  function eventInfo(e) {
+    var et = e.eventType || {};
+    var id = et.id, st = et.subTypeId, sn = et.subTypeName || "";
+    if (id === 1) {
+      if (st === 3 || /جزاء/.test(sn)) return { cls: "goal", label: "جزاء", kind: "pen" };
+      if (st === 2 || /عكس/.test(sn)) return { cls: "goal", label: "هدف عكسي", kind: "own" };
+      return { cls: "goal", label: "هدف", kind: "goal" };
+    }
+    if (id === 6) return { cls: "goal", label: "جزاء مهدرة", kind: "penmiss" };
+    if (id === 3) return { cls: "red", label: "أحمر", kind: "red" };
+    if (id === 2) return { cls: "card", label: "أصفر", kind: "yellow" };
+    if (id === 1000) return { cls: "sub", label: "تبديل", kind: "sub" };
+    if (id === 11) return { cls: "sub", label: "ملغي", kind: "var" };
+    return { cls: "sub", label: et.name || "حدث", kind: "other" };
+  }
+
+  function evName(byId, id) {
+    var m = byId[id];
+    return (m && m.name) ? m.name : "";
+  }
+
+  // the feed gives the assister in extraPlayers for goals, the player going off for subs
+  function goalParts(e, byId, info) {
+    var parts = [];
+    if (info.kind === "pen") parts.push("ضربة جزاء · ", { t: "i", v: "مسجلة" });
+    else if (info.kind === "penmiss") parts.push("ضربة جزاء · ", { t: "i", v: "مهدرة" });
+    else if (info.kind === "own") parts.push("هدف عكسي");
+    var assist = (e.extraPlayers || []).map(function (pid) { return evName(byId, pid); }).filter(Boolean);
+    if (assist.length && info.kind !== "own") {
+      if (parts.length) parts.push(" · ");
+      parts.push("صناعة: ", { t: "b", v: assist[0] });
+    }
+    return parts;
+  }
+
+  function mkSub(parts, cls) {
+    var d = el("div", cls || "as");
+    parts.forEach(function (p) {
+      if (typeof p === "string") { d.appendChild(document.createTextNode(p)); return; }
+      d.appendChild(el(p.t === "b" ? "b" : "i", null, p.v));
+    });
+    return d;
+  }
+
+  function isGoalish(kind) {
+    return kind === "goal" || kind === "pen" || kind === "own" || kind === "penmiss";
+  }
+
+  function renderGoals(evs, byId, home, away) {
+    var goals = evs.filter(function (e) { return isGoalish(eventInfo(e).kind); })
+      .sort(function (a, b) { return (a.gameTime || 0) - (b.gameTime || 0); });
+    if (!goals.length) return null;
+    var box = el("div", "goals");
+    box.appendChild(el("div", "gt", "ملخص الأهداف"));
+    var missingAssist = false;
+    goals.forEach(function (e) {
+      var info = eventInfo(e);
+      var awaySide = !!(away && away.id != null && e.competitorId === away.id);
+      var row = el("div", "grow" + (awaySide ? " away" : ""));
+      row.appendChild(el("span", "gmin", e.gameTimeDisplay || (e.gameTime ? Math.floor(e.gameTime) + "′" : "")));
+      var txt = el("div", "gtxt");
+      var scorer = evName(byId, e.playerId) || "لاعب مش معروف";
+      txt.appendChild(el("div", "gname", scorer));
+      var parts = goalParts(e, byId, info);
+      if (info.kind === "goal" && !(e.extraPlayers || []).length) missingAssist = true;
+      if (parts.length) txt.appendChild(mkSub(parts, "gsub"));
+      row.appendChild(txt);
+      row.appendChild(el("span", "tm", awaySide ? (away.name || "") : (home.name || "")));
+      box.appendChild(row);
+    });
+    if (missingAssist) {
+      box.appendChild(el("div", "gnote", "بعض الأهداف المصدر مش ناشر مين عملها صناعة."));
+    }
+    return box;
   }
 
   function renderLive() {
@@ -1406,7 +1489,8 @@
     var g = liveState.data.game || {};
     var home = g.homeCompetitor || {}, away = g.awayCompetitor || {};
     var byId = {};
-    (g.members || []).forEach(function (m) { byId[m.id] = m; });
+    (g.members || []).forEach(function (m) { if (m && m.id != null) byId[m.id] = m; });
+    var ended = g.statusGroup === 4;
     var evs = (g.events || []).slice().sort(function (a, b) {
       var ga = a.gameTime || 0, gb = b.gameTime || 0;
       if (gb !== ga) return gb - ga;
@@ -1414,29 +1498,42 @@
     });
     body.innerHTML = "";
     var head = el("div", "livehead");
-    head.appendChild(el("i"));
-    head.appendChild(el("span", null, "دقيقة بدقيقة"));
+    if (!ended) head.appendChild(el("i"));
+    head.appendChild(el("span", null, ended ? "أحداث الماتش" : "دقيقة بدقيقة"));
     head.appendChild(el("span", "min", g.gameTime ? Math.floor(g.gameTime) + "′" : ""));
     body.appendChild(head);
 
     if (!evs.length) {
-      body.appendChild(el("div", "sheet-msg", "لسه مفيش أحداث في الماتش."));
+      body.appendChild(el("div", "sheet-msg", ended
+        ? "المصدر مش ناشر تفاصيل الأهداف للماتش دا."
+        : "لسه مفيش أحداث في الماتش."));
       return;
     }
+    var summary = renderGoals(evs, byId, home, away);
+    if (summary) body.appendChild(summary);
     var list = el("div", "timeline");
     evs.forEach(function (e) {
-      var info = byId[e.playerId] || {};
-      var kind = eventKind((e.eventType || {}).name);
-      var row = el("div", "ev" + (e.competitorId === (away.id || -1) ? " away" : ""));
+      var info = eventInfo(e);
+      var awaySide = !!(away && away.id != null && e.competitorId === away.id);
+      var row = el("div", "ev" + (awaySide ? " away" : ""));
       row.appendChild(el("span", "min", e.gameTimeDisplay || (e.gameTime ? Math.floor(e.gameTime) + "′" : "")));
-      row.appendChild(el("span", "pill " + kind.cls, kind.label));
-      var nm = info.name || "";
-      var extra = (e.extraPlayers || []).map(function (pid) {
-        var m2 = byId[pid];
-        return m2 ? m2.name : "";
-      }).filter(Boolean).join(" ← ");
-      row.appendChild(el("span", "nm", nm + (extra ? " ← " + extra : "")));
-      row.appendChild(el("span", "tm", e.competitorId === away.id ? (away.name || "") : (home.name || "")));
+      row.appendChild(el("span", "pill " + info.cls, info.label));
+      var txt = el("div", "txt");
+      var main = "", parts = [];
+      if (isGoalish(info.kind)) {
+        main = evName(byId, e.playerId) || "لاعب مش معروف";
+        parts = goalParts(e, byId, info);
+      } else if (info.kind === "sub") {
+        main = evName(byId, e.playerId) || "لاعب مش معروف";
+        var off = (e.extraPlayers || []).map(function (pid) { return evName(byId, pid); }).filter(Boolean)[0];
+        if (off) parts = ["خرج: ", { t: "b", v: off }];
+      } else {
+        main = evName(byId, e.playerId) || info.label;
+      }
+      txt.appendChild(el("div", "nm", main));
+      if (parts.length) txt.appendChild(mkSub(parts, "as"));
+      row.appendChild(txt);
+      row.appendChild(el("span", "tm", awaySide ? (away.name || "") : (home.name || "")));
       list.appendChild(row);
     });
     body.appendChild(list);
