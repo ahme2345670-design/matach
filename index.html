@@ -1596,7 +1596,7 @@
   }
 
   /* ---------- minute-by-minute live ---------- */
-  var liveState = { timer: null, gameId: null, data: null };
+  var liveState = { timer: null, gameId: null, data: null, game: null };
 
   function stopLive() {
     if (liveState.timer) { clearInterval(liveState.timer); liveState.timer = null; }
@@ -1612,12 +1612,18 @@
       if (!sheetState.open || sheetState.gameId !== g.id) { stopLive(); return; }
       getJSON(url).then(function (d) {
         if (sheetState.gameId !== g.id) return;
+        var before = lineupSig(liveState.game);
         liveState.data = d;
+        liveState.game = (d && d.game) || null;
+        if (liveState.game) sheetState.lineupCache[g.id] = d;
+        applyMatchInfo(d);          // keeps the venue/channel chips and the lineup tab current
         applyLive(d);
+        if (sheetState.view === "lineup" && before !== lineupSig(liveState.game)) renderPitch(d);
       }).catch(function () { });
     }
     tick();
-    if (statusOf(g) === "live") liveState.timer = setInterval(tick, 25000);
+    // keep refreshing while the sheet is open so a lineup published mid-view shows up
+    liveState.timer = setInterval(tick, statusOf(g) === "live" ? 25000 : 45000);
   }
 
   function applyLive(d) {
@@ -1629,7 +1635,9 @@
     if (as != null && Number(as) < 0) as = null;
     var scEl = $("sheetScore");
     scEl.innerHTML = "";
-    if (hs == null || as == null) scEl.textContent = "VS";
+    var st0 = statusOf(g);
+    if (st0 === "soon") scEl.textContent = "VS";
+    else if (hs == null || as == null) scEl.textContent = "VS";
     else {
       scEl.appendChild(el("span", null, fmt(hs)));
       scEl.appendChild(el("span", "dash", "-"));
@@ -1805,6 +1813,14 @@
     if (/ليس مؤكد/.test(String(h.status || "")) || /ليس مؤكد/.test(String(a.status || ""))) return false;
     var hm = h.members || [], am = a.members || [];
     return !!(hm.length || am.length);
+  }
+
+  function lineupSig(g) {
+    if (!g) return "";
+    var h = ((g.homeCompetitor || {}).lineups) || {};
+    var a = ((g.awayCompetitor || {}).lineups) || {};
+    return [h.isProbable, h.status, (h.members || []).length,
+            a.isProbable, a.status, (a.members || []).length].join("|");
   }
 
   function applyMatchInfo(d) {
