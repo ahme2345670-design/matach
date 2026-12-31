@@ -682,6 +682,8 @@
         $("stamp").textContent = "آخر بيانات محفوظة";
         return;
       }
+      // a failed refetch must not wipe a list that is already on screen
+      if (list.querySelector(".game")) { showOfflineNote(); return; }
       list.innerHTML = "";
       var s = el("div", "state", "مفيش نت أو السيرفر مش راضي يرد. اتأكد من الاتصال وجرب تاني.");
       var b = el("button", null, "جرب تاني");
