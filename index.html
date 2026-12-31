@@ -567,8 +567,12 @@
     return 50;
   }
   function statusOf(g) {
+    var txt = String(g.statusText || "");
+    // the feed can report a kick-off group while still saying the match has not
+    // started; the text wins so the sheet never says "live" for a fixture that is not
+    if (/لم تبدأ|لم تبدا/.test(txt)) return "soon";
     if (g.statusGroup === 3) return "live";
-    if (g.statusGroup === 4) return /تأجل|أجل/.test(g.statusText || "") ? "off" : "ended";
+    if (g.statusGroup === 4) return /تأجل|أجل/.test(txt) ? "off" : "ended";
     return "soon";
   }
 
@@ -1464,7 +1468,7 @@
       scEl.appendChild(el("span", null, fmt(as)));
     }
     $("sheetStatus").textContent = st === "live"
-      ? ("مباشر" + (g.gameTime ? " " + Math.floor(g.gameTime) + "′" : "") + (g.statusText ? " · " + g.statusText : ""))
+      ? ("مباشر" + (g.gameTime ? " " + Math.floor(g.gameTime) + "′" : "") + (g.statusText && !/لم تبدأ|لم تبدا/.test(g.statusText) ? " · " + g.statusText : ""))
       : st === "ended" ? "انتهت" : st === "off" ? (g.statusText || "مؤجلة") : hhmm(g.startTime);
     $("sheetBody").innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
     $("sheet").classList.add("show");
@@ -1475,6 +1479,7 @@
     loadMatchInfo(g);
     setSheetView("stats");
     loadStats(g.id, home.id, away.id);
+    $("tabLineup").classList.add("hidden");
     var isLive = statusOf(g) === "live";
     $("tabLive").textContent = isLive ? "مباشر" : "الأهداف";
     $("tabLive").classList.remove("hidden");
@@ -1633,7 +1638,9 @@
     var mins = g.gameTime ? Math.floor(g.gameTime) + "′" : "";
     $("sheetStatus").textContent = ended
       ? "انتهت"
-      : "مباشر" + (mins ? " " + mins : "") + (g.statusText ? " · " + g.statusText : "");
+      : (statusOf(g) === "soon"
+          ? (g.statusText || hhmm(g.startTime))
+          : "مباشر" + (mins ? " " + mins : "") + (g.statusText && !/لم تبدأ|لم تبدا/.test(g.statusText) ? " · " + g.statusText : ""));
     if (ended) {
       stopLive();
       $("tabLive").textContent = "الأهداف";
@@ -1785,16 +1792,38 @@
     return "https://imagecache.365scores.com/image/upload/f_png,w_64,h_64,c_limit,q_auto:eco,dpr_2,d_Competitors:default1.png/v" + (version || 1) + "/Competitors/" + id;
   }
 
+  // the feed ships a predicted lineup ("ليس مؤكد") for fixtures that have not
+  // been confirmed yet; only a confirmed lineup may reach the pitch
+  function hasRealLineup(g) {
+    if (!g) return false;
+    var st = statusOf(g);
+    if (st !== "live" && st !== "ended") return false;
+    var h = ((g.homeCompetitor || {}).lineups) || {};
+    var a = ((g.awayCompetitor || {}).lineups) || {};
+    if (h.isProbable === true || a.isProbable === true) return false;
+    if (/ليس مؤكد/.test(String(h.status || "")) || /ليس مؤكد/.test(String(a.status || ""))) return false;
+    var hm = h.members || [], am = a.members || [];
+    return !!(hm.length || am.length);
+  }
+
+  function applyMatchInfo(d) {
+    renderMatchInfo(d);
+    var g = (d && d.game) || {};
+    var ok = hasRealLineup(g);
+    $("tabLineup").classList.toggle("hidden", !ok);
+    if (!ok && sheetState.view === "lineup") setSheetView("stats");
+  }
+
   function loadMatchInfo(g) {
     var box = $("sheetInfo");
     if (!box) return;
     box.innerHTML = "";
-    if (sheetState.lineupCache[g.id]) { renderMatchInfo(sheetState.lineupCache[g.id]); return; }
+    if (sheetState.lineupCache[g.id]) { applyMatchInfo(sheetState.lineupCache[g.id]); return; }
     var homeId = (g.homeCompetitor || {}).id, awayId = (g.awayCompetitor || {}).id;
     var url = API + "game/?" + Q + "&gameId=" + g.id + "&matchupId=" + homeId + "-" + awayId + "-" + g.competitionId;
     getJSON(url).then(function (d) {
       if (!sheetState.lineupCache[g.id]) sheetState.lineupCache[g.id] = d;
-      if (sheetState.open && sheetState.gameId === g.id) renderMatchInfo(d);
+      if (sheetState.open && sheetState.gameId === g.id) applyMatchInfo(d);
     }).catch(function () { });
   }
 
@@ -1840,6 +1869,11 @@
 
   function renderPitch(d) {
     var g = (d && d.game) || {};
+    if (!hasRealLineup(g)) {
+      $("tabLineup").classList.add("hidden");
+      if (sheetState.view === "lineup") setSheetView("stats");
+      return;
+    }
     var home = g.homeCompetitor || {}, away = g.awayCompetitor || {};
     var byMember = {};
     (g.members || []).forEach(function (m) { byMember[m.id] = m; });
