@@ -140,6 +140,23 @@
   .news b { font-size: 0.92rem; font-weight: 700; line-height: 1.5; display: block; }
   .news small { color: var(--muted); font-size: 0.72rem; display: block; margin-top: 6px; }
   .news img { width: 100%; height: 150px; object-fit: cover; border-radius: 10px; margin-bottom: 9px; }
+  .reader { position: fixed; inset: 0; z-index: 90; background: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .reader.hidden { display: none; }
+  .rd-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: rgba(11,17,24,.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+  .rd-back { width: 36px; height: 36px; border-radius: 11px; background: var(--card-2); color: var(--text); border: 1px solid var(--border); font-size: 1.05rem; font-weight: 800; line-height: 1; }
+  .rd-src { font-size: 0.74rem; color: var(--muted); font-weight: 700; }
+  .rd-orig { margin-right: auto; font-size: 0.72rem; color: var(--accent-2); text-decoration: none; font-weight: 800; white-space: nowrap; }
+  .rd-body { padding: 0 16px 44px; }
+  .rd-body > img { width: 100%; border-radius: 12px; margin: 14px 0 10px; }
+  .rd-title { font-size: 1.1rem; font-weight: 800; line-height: 1.65; margin: 14px 0 6px; }
+  .rd-meta { font-size: 0.72rem; color: var(--muted); margin-bottom: 12px; }
+  .rd-art p { font-size: 0.9rem; line-height: 1.95; color: #dbe6f2; margin: 0 0 13px; }
+  .rd-art h3 { font-size: 1rem; font-weight: 800; margin: 18px 0 7px; color: var(--text); }
+  .rd-fail { font-size: 0.86rem; color: var(--muted); }
+  .rd-cta { display: inline-block; margin-top: 6px; background: var(--accent); color: #04140a; font-weight: 800; font-size: 0.84rem; padding: 11px 18px; border-radius: 12px; text-decoration: none; }
+  .rd-art img { width: 100%; border-radius: 12px; margin: 12px 0; }
+  .rd-art blockquote { border-right: 3px solid var(--accent-2); margin: 0 0 13px; padding: 2px 12px 2px 0; color: #cbd8e6; }
+  .rd-art li { font-size: 0.9rem; line-height: 1.9; color: #dbe6f2; margin-bottom: 6px; }
 
   .state { text-align: center; padding: 26px 14px; color: var(--muted); font-size: 0.88rem; }
   .state button { margin-top: 12px; background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 9px 16px; font-weight: 700; cursor: pointer; }
@@ -347,6 +364,15 @@
     </div>
   </div>
   <div class="sheet-body" id="teamBody"></div>
+</div>
+
+<div class="reader hidden" id="reader" role="dialog" aria-modal="true" aria-label="قارئ الأخبار">
+  <div class="rd-bar">
+    <button class="rd-back" id="rdBack" aria-label="رجوع">→</button>
+    <span class="rd-src" id="rdSrc"></span>
+    <a class="rd-orig" id="rdOrig" target="_blank" rel="noopener">المصدر الأصلي ↗</a>
+  </div>
+  <div class="rd-body" id="rdBody"></div>
 </div>
 
 <nav class="bottomnav">
@@ -772,7 +798,7 @@
     return getJSON(u).then(function (d) {
       if (d.status !== "ok") return [];
       return (d.items || []).map(function (i) {
-        return { title: i.title, url: i.link, publishDate: i.pubDate, image: i.thumbnail, _src: label };
+        return { title: i.title, url: i.link, publishDate: i.pubDate, image: i.thumbnail, _src: label, _desc: stripTags(i.description || ""), _html: i.content || "" };
       });
     }).catch(function () { return []; });
   }
@@ -818,8 +844,7 @@
     items.forEach(function (n) {
       var a = el("a", "news");
       a.href = n.url || "#";
-      a.target = "_blank";
-      a.rel = "noopener";
+      a.onclick = function (e) { e.preventDefault(); openReader(n); };
       if (n.image) {
         var img = el("img");
         img.src = n.image;
@@ -832,6 +857,166 @@
       a.appendChild(el("small", null, meta));
       box.appendChild(a);
     });
+  }
+
+  /* ---------- in-app news reader ---------- */
+  var readerState = { open: false, cache: {} };
+
+  function stripTags(html) {
+    var d = document.createElement("div");
+    d.innerHTML = String(html || "");
+    return (d.textContent || "").replace(/\s+/g, " ").trim();
+  }
+
+  function escHtml(t) {
+    return String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function mdInline(t) {
+    return escHtml(t)
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/\*\*([^*]+)\*\*/g, "$1")
+      .replace(/(^|\s)\*([^*]+)\*/g, "$1$2")
+      .replace(/`([^`]+)`/g, "$1");
+  }
+
+  function mdToHtml(md) {
+    var lines = String(md || "").split("\n");
+    var i = lines.findIndex(function (l) { return /^Markdown Content:/.test(l); });
+    if (i >= 0) lines = lines.slice(i + 1);
+    var out = [], para = [];
+    function flush() { if (para.length) { out.push("<p>" + para.join(" ") + "</p>"); para = []; } }
+    lines.forEach(function (raw) {
+      var l = raw.trim();
+      if (!l) { flush(); return; }
+      if (/^!\[/.test(l)) { flush(); return; }
+      if (/^\|/.test(l)) { flush(); return; }
+      if (/^[-*_]{3,}$/.test(l)) { flush(); return; }
+      if (/^(Title|URL Source|Published Time|Markdown Content):/.test(l)) { flush(); return; }
+      if (/^\[\d+\]/.test(l)) { flush(); return; }
+      if (/^#{1,6}\s/.test(l)) { flush(); out.push("<h3>" + mdInline(l.replace(/^#{1,6}\s+/, "")) + "</h3>"); return; }
+      para.push(mdInline(l));
+    });
+    flush();
+    return out.join("");
+  }
+
+  var KEEP = { P: 1, BR: 1, STRONG: 1, B: 1, EM: 1, I: 1, H2: 1, H3: 1, H4: 1, UL: 1, OL: 1, LI: 1, BLOCKQUOTE: 1, FIGURE: 1, FIGCAPTION: 1, IMG: 1, A: 1 };
+
+  function sanitize(html) {
+    var src = document.createElement("div");
+    src.innerHTML = String(html || "");
+    var out = document.createElement("div");
+    (function walk(from, to) {
+      Array.prototype.forEach.call(from.childNodes, function (node) {
+        if (node.nodeType === 3) {
+          var t = node.nodeValue.replace(/\s+/g, " ");
+          if (t.trim()) to.appendChild(document.createTextNode(t));
+          return;
+        }
+        if (node.nodeType !== 1) return;
+        var tag = node.tagName;
+        if (!KEEP[tag]) { walk(node, to); return; }
+        var clean = document.createElement(tag.toLowerCase());
+        if (tag === "A") {
+          clean.href = node.getAttribute("href") || "#";
+          clean.target = "_blank";
+          clean.rel = "noopener";
+        }
+        if (tag === "IMG") {
+          var s2 = node.getAttribute("src") || node.getAttribute("data-src") || "";
+          if (!/^https?:/i.test(s2)) return;
+          clean.src = s2;
+          clean.loading = "lazy";
+          clean.alt = node.getAttribute("alt") || "";
+        }
+        to.appendChild(clean);
+        walk(node, clean);
+      });
+    })(src, out);
+    return out.innerHTML;
+  }
+
+  function toParagraphs(text) {
+    var out = [];
+    String(text || "").split(/\n+/).forEach(function (block) {
+      block = block.replace(/\s+/g, " ").trim();
+      if (!block) return;
+      if (block.length <= 420) { out.push(block); return; }
+      var parts = block.split(/([.!?؟]+)\s+/), buf = "";
+      for (var i = 0; i < parts.length; i += 2) {
+        var sent = parts[i] + (parts[i + 1] || "");
+        if (!sent.trim()) continue;
+        if ((buf + " " + sent).trim().length > 420) { if (buf) out.push(buf.trim()); buf = sent; }
+        else buf = buf ? buf + " " + sent : sent;
+      }
+      if (buf.trim()) out.push(buf.trim());
+    });
+    return out;
+  }
+
+  function articleHtml(n) {
+    var html = n._html ? sanitize(n._html) : "";
+    if (!html.replace(/<[^>]+>/g, "").trim()) return "";
+    if (!/<(p|h2|h3|h4|li|blockquote)\b/i.test(html)) {
+      var tmp = document.createElement("div");
+      tmp.innerHTML = html;
+      html = toParagraphs(tmp.textContent || "").map(function (t) {
+        return "<p>" + escHtml(t) + "</p>";
+      }).join("");
+    }
+    var textLen = html.replace(/<[^>]+>/g, "").trim().length;
+    if (textLen < 120) return "";
+    return html;
+  }
+
+  function openReader(n) {
+    var r = $("reader");
+    $("rdSrc").textContent = (n._src === "365" ? "365Scores" : (n._src || ""));
+    var orig = $("rdOrig");
+    orig.href = n.url || "#";
+    orig.style.display = n.url ? "" : "none";
+    var body = $("rdBody");
+    body.innerHTML = "";
+    if (n.image) {
+      var im = el("img");
+      im.src = n.image;
+      im.onerror = function () { im.remove(); };
+      body.appendChild(im);
+    }
+    body.appendChild(el("div", "rd-title", n.title || ""));
+    body.appendChild(el("div", "rd-meta", (n._src === "365" ? "365Scores" : (n._src || "")) + " · " + ago(n.publishDate)));
+    var art = el("div", "rd-art");
+    art.innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+    body.appendChild(art);
+    r.classList.remove("hidden");
+    r.scrollTop = 0;
+    document.body.style.overflow = "hidden";
+    readerState.open = true;
+    try { history.pushState({ reader: 1 }, ""); } catch (e) { }
+
+    var full = articleHtml(n);
+    if (full) { art.innerHTML = full; return; }
+    art.innerHTML = "";
+    if (n._desc) art.appendChild(el("p", null, n._desc));
+    art.appendChild(el("p", "rd-fail", n.url
+      ? "المصدر بينشر العنوان والصورة بس من غير نص المقال، والنص الكامل على صفحته."
+      : "مفيش تفاصيل إضافية للمقال ده."));
+    if (n.url) {
+      var btn = el("a", "rd-cta", "افتح المقال على المصدر");
+      btn.href = n.url;
+      btn.target = "_blank";
+      btn.rel = "noopener";
+      art.appendChild(btn);
+    }
+  }
+
+  function closeReader(fromPop) {
+    if (!readerState.open) return;
+    readerState.open = false;
+    $("reader").classList.add("hidden");
+    document.body.style.overflow = "";
+    if (!fromPop) { try { history.back(); } catch (e) { } }
   }
 
   /* ---------- match detail sheet ---------- */
@@ -1354,6 +1539,8 @@
   $("tabStats").onclick = function () { setSheetView("stats"); };
   $("tabLineup").onclick = function () { setSheetView("lineup"); };
   $("tabLive").onclick = function () { setSheetView("live"); };
+  $("rdBack").onclick = function () { closeReader(false); };
+  window.addEventListener("popstate", function () { closeReader(true); });
   $("teamClose").onclick = closeTeam;
   $("teamBackdrop").onclick = closeTeam;
   $("sheetBackdrop").onclick = closeSheet;
