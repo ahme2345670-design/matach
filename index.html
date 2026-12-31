@@ -1,523 +1,700 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>توقّعها ⚽</title>
-  <style>
-    :root {
-      --bg: #0b1118;
-      --card: #131c27;
-      --card-2: #192534;
-      --text: #f3f6fa;
-      --muted: #93a3b8;
-      --accent: #16a34a;
-      --accent-2: #22c55e;
-      --border: #263548;
-      --warn: #f59e0b;
-    }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      padding-bottom: 86px;
-    }
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background: rgba(11, 17, 24, 0.92);
-      backdrop-filter: blur(8px);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .brand { font-weight: 800; font-size: 1.15rem; }
-    .player-btn {
-      background: var(--card-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 6px 12px;
-      font-size: 0.85rem;
-      cursor: pointer;
-    }
-    .container { max-width: 680px; margin: 0 auto; padding: 14px; }
-    .tabs {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-    .tab {
-      background: var(--card);
-      color: var(--muted);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .tab.active {
-      background: var(--accent);
-      color: #fff;
-      border-color: var(--accent-2);
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px;
-      margin-bottom: 12px;
-    }
-    .match-top {
-      display: flex;
-      justify-content: space-between;
-      color: var(--muted);
-      font-size: 0.82rem;
-      margin-bottom: 10px;
-    }
-    .teams {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      align-items: center;
-      gap: 10px;
-      text-align: center;
-    }
-    .team-name { font-weight: 700; font-size: 1rem; }
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#0b1118" />
+<title>توقّعها ⚽ — نتايج لايف وإحصائيات</title>
+<style>
+  :root {
+    --bg: #0b1118;
+    --card: #131c27;
+    --card-2: #192534;
+    --text: #f3f6fa;
+    --muted: #93a3b8;
+    --accent: #16a34a;
+    --accent-2: #22c55e;
+    --border: #263548;
+    --warn: #f59e0b;
+    --live: #ef4444;
+  }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 78px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(11, 17, 24, 0.94);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .brand { font-weight: 800; font-size: 1.15rem; }
+  .brand small { display: block; font-weight: 500; font-size: 0.7rem; color: var(--muted); }
+  .hdr-right { display: flex; align-items: center; gap: 8px; }
+  .stamp { font-size: 0.72rem; color: var(--muted); }
+  .icon-btn {
+    background: var(--card-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px;
+    width: 34px; height: 34px; font-size: 1rem; cursor: pointer;
+  }
+  .icon-btn.spin { animation: spin 0.9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .container { max-width: 680px; margin: 0 auto; padding: 12px; }
 
-    .score-box { display: flex; align-items: center; gap: 6px; }
-    .score-box button {
-      width: 32px; height: 32px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--card-2);
-      color: var(--text);
-      font-size: 1.1rem;
-      cursor: pointer;
-    }
-    .score-val {
-      min-width: 28px;
-      text-align: center;
-      font-weight: 800;
-      font-size: 1.15rem;
-    }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 12px;
-    }
-    .btn {
-      border: 0;
-      border-radius: 12px;
-      padding: 10px 14px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .btn-primary { background: var(--accent); color: #fff; }
-    .btn-secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
-    .btn-warn { background: var(--warn); color: #111; }
-    .stats {
-      margin-top: 10px;
-      padding: 10px;
-      border-radius: 12px;
-      background: var(--card-2);
-      font-size: 0.85rem;
-      color: var(--muted);
-      display: none;
-    }
-    .stats.show { display: block; }
-    .row {
-      display: flex;
-      gap: 8px;
-      margin-top: 10px;
-    }
-    input {
-      flex: 1;
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 10px;
-      padding: 10px 12px;
-    }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-    th, td {
-      padding: 10px 8px;
-      border-bottom: 1px solid var(--border);
-      text-align: right;
-      font-size: 0.9rem;
-    }
-    .badge {
-      display: inline-block;
-      background: rgba(34, 197, 94, 0.15);
-      color: var(--accent-2);
-      border-radius: 999px;
-      padding: 2px 8px;
-      font-size: 0.78rem;
-      margin-right: 6px;
-    }
-    .ad-bar {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: #0f1722;
-      border-top: 1px solid var(--border);
-      padding: 10px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 0.85rem;
-      z-index: 30;
-    }
-    .ad-bar.hidden { display: none; }
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.72);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 50;
-    }
-    .modal-backdrop.show { display: flex; }
-    .modal {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 18px;
-      width: 100%;
-      max-width: 380px;
-      text-align: center;
-    }
-    .hidden-tab { display: none; }
-    /* narrow-phone fit: keep team names inside the card instead of spilling past its edge */
-    @media (max-width: 430px) {
-      .teams { gap: 6px; }
-      .teams > * { min-width: 0; }
-      .team-name { font-size: 0.86rem; line-height: 1.25; }
-      .score-box { gap: 3px; }
-      .score-box button { width: 26px; height: 26px; font-size: 0.95rem; }
-      .score-val { min-width: 18px; font-size: 1rem; }
-    }
-  </style>
+  .datebar {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 6px; margin-bottom: 10px;
+  }
+  .datebar button {
+    background: var(--card-2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 10px; width: 36px; height: 32px; font-size: 1rem; cursor: pointer;
+  }
+  .datebar .dlabel { font-weight: 700; font-size: 0.95rem; }
+  .datebar .dlabel span { color: var(--muted); font-weight: 500; font-size: 0.75rem; }
+
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto; background: var(--card); color: var(--muted);
+    border: 1px solid var(--border); border-radius: 999px;
+    padding: 7px 13px; font-size: 0.82rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+  .chip.active { background: var(--accent); color: #fff; border-color: var(--accent-2); }
+
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 9px 6px; text-align: center; }
+  .kpi b { display: block; font-size: 1.15rem; }
+  .kpi span { font-size: 0.72rem; color: var(--muted); }
+
+  .comp { margin-bottom: 14px; }
+  .comp-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 4px 2px 8px; font-size: 0.85rem; color: var(--muted);
+  }
+  .comp-head b { color: var(--text); font-size: 0.92rem; }
+  .game {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 10px 12px; margin-bottom: 8px;
+  }
+  .game.live { border-color: rgba(239, 68, 68, 0.5); }
+  .g-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: var(--muted); margin-bottom: 8px; }
+  .badge { border-radius: 999px; padding: 2px 8px; font-size: 0.72rem; font-weight: 700; }
+  .badge.live { background: rgba(239, 68, 68, 0.16); color: #fca5a5; }
+  .badge.live::before {
+    content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--live); margin-left: 5px; vertical-align: middle; animation: pulse 1.2s infinite;
+  }
+  @keyframes pulse { 50% { opacity: 0.25; } }
+  .badge.ended { background: rgba(147, 163, 184, 0.14); color: var(--muted); }
+  .badge.soon { background: rgba(34, 197, 94, 0.13); color: var(--accent-2); }
+  .badge.off { background: rgba(245, 158, 11, 0.14); color: var(--warn); }
+  .teams { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+  .team { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 0.9rem; min-width: 0; }
+  .team.away { justify-content: flex-start; flex-direction: row-reverse; text-align: left; }
+  .team span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dot {
+    flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%;
+    display: grid; place-items: center; font-size: 0.65rem; font-weight: 800; color: #08111a;
+  }
+  .score {
+    min-width: 52px; text-align: center; font-weight: 800; font-size: 1.05rem;
+    background: var(--card-2); border-radius: 9px; padding: 4px 8px;
+  }
+  .score.vs { color: var(--muted); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.5px; }
+  .score { display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .score .dash { color: var(--muted); font-weight: 600; }
+  .winner { color: var(--accent-2); }
+
+  table { width: 100%; border-collapse: collapse; }
+  .table-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+  th, td { padding: 9px 6px; border-bottom: 1px solid var(--border); text-align: center; font-size: 0.82rem; }
+  th { color: var(--muted); font-weight: 700; font-size: 0.72rem; }
+  td.name { text-align: right; font-weight: 700; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  tr.top td { background: rgba(34, 197, 94, 0.06); }
+  td.pts { font-weight: 800; color: var(--accent-2); }
+
+  .news {
+    display: block; background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 12px; margin-bottom: 9px; text-decoration: none; color: var(--text);
+  }
+  .news b { font-size: 0.92rem; font-weight: 700; line-height: 1.5; display: block; }
+  .news small { color: var(--muted); font-size: 0.72rem; display: block; margin-top: 6px; }
+  .news img { width: 100%; height: 150px; object-fit: cover; border-radius: 10px; margin-bottom: 9px; }
+
+  .state { text-align: center; padding: 26px 14px; color: var(--muted); font-size: 0.88rem; }
+  .state button { margin-top: 12px; background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 9px 16px; font-weight: 700; cursor: pointer; }
+  .skel { height: 62px; border-radius: 14px; margin-bottom: 8px; background: linear-gradient(90deg, #131c27, #1b2735, #131c27); background-size: 200% 100%; animation: sk 1.2s infinite; }
+  @keyframes sk { to { background-position: -200% 0; } }
+
+  .bottomnav {
+    position: fixed; bottom: 0; right: 0; left: 0; z-index: 30;
+    background: rgba(15, 23, 34, 0.97); border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  }
+  .bottomnav button {
+    background: none; border: 0; color: var(--muted); font-size: 0.75rem; font-weight: 700;
+    padding: 7px 0; cursor: pointer; display: grid; gap: 2px; justify-items: center;
+  }
+  .bottomnav button i { font-size: 1.05rem; font-style: normal; display: grid; }
+  .bottomnav button svg { width: 21px; height: 21px; }
+  .bottomnav button.active { color: var(--accent-2); }
+  .hidden { display: none; }
+</style>
 </head>
 <body>
-  <header>
-    <div class="brand">توقّعها ⚽</div>
-    <button class="player-btn" id="editNameBtn">الاسم: <span id="playerNameLabel">لاعب</span></button>
-  </header>
-
-  <main class="container">
-    <div class="tabs">
-      <button class="tab active" data-tab="matches">الماتشات</button>
-      <button class="tab" data-tab="league">الدوري الخاص</button>
-      <button class="tab" data-tab="rules">القوانين</button>
-    </div>
-
-    <section id="tab-matches">
-      <div id="matchesList"></div>
-      <div class="actions">
-        <button class="btn btn-primary" id="savePredsBtn">حفظ التوقعات</button>
-        <button class="btn btn-warn" id="simulateBtn">محاكاة انتهاء الماتشات وحساب النقط</button>
-      </div>
-    </section>
-
-    <section id="tab-league" class="hidden-tab">
-      <div class="card">
-        <strong>دوري خاص مع صحابك</strong>
-        <div style="color:var(--muted);font-size:0.88rem;margin-top:4px;">
-          كود الدورى الحالي: <span class="badge" id="leagueCodeBadge">SHLLA7</span>
-          <button class="btn btn-secondary" id="copyCodeBtn" style="padding:5px 10px;margin-right:6px;">نسخ الكود</button>
-        </div>
-        <div class="row">
-          <input id="joinCodeInput" placeholder="اكتب كود دوري للانضمام (مثال: SHLLA7)" />
-          <button class="btn btn-primary" id="joinLeagueBtn">دخول</button>
-          <button class="btn btn-secondary" id="newLeagueBtn">دوري جديد</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <strong>جدول الترتيب</strong>
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>اللاعب</th>
-              <th>النقط</th>
-            </tr>
-          </thead>
-          <tbody id="leaderboardBody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="tab-rules" class="hidden-tab">
-      <div class="card">
-        <h3>نظام النقط</h3>
-        <p>• النتيجة بالظبط = <strong>3 نقط</strong></p>
-        <p>• الفايز أو التعادل صح = <strong>نقطة واحدة</strong></p>
-        <p>• توقع غلط = <strong>0 نقطة</strong></p>
-        <p>• اللعب ودي بدون رهان أو جوايز فلوس.</p>
-      </div>
-    </section>
-  </main>
-
-  <div class="ad-bar" id="adBar">
-    <span>إعلان تجريبي صغير — مساحة إعلانية</span>
-    <button class="btn btn-secondary" id="closeAdBtn" style="padding:4px 10px;">إخفاء</button>
+<header>
+  <div class="brand">توقّعها ⚽<small>نتايج لايف وإحصائيات</small></div>
+  <div class="hdr-right">
+    <span class="stamp" id="stamp"></span>
+    <button class="icon-btn" id="refresh" title="تحديث">↻</button>
   </div>
+</header>
 
-  <div class="modal-backdrop" id="rewardModal">
-    <div class="modal">
-      <h3>إعلان اختياري بمكافأة</h3>
-      <p id="rewardTimerText" style="color:var(--muted);">جاري فتح نسب توقعات الناس خلال 3 ثواني...</p>
+<main class="container">
+  <section id="tab-matches">
+    <div class="datebar">
+      <button id="prevDay" aria-label="اليوم السابق">›</button>
+      <div class="dlabel" id="dateLabel"></div>
+      <button id="nextDay" aria-label="اليوم التالي">‹</button>
     </div>
-  </div>
+    <div class="chips" id="filters"></div>
+    <div class="kpis" id="kpis"></div>
+    <div id="matchesList"></div>
+  </section>
 
-  <script type="module">
-    // استبدل بيانات Firebase دي ببيانات مشروعك لو عايز مزامنة سحابية حقيقية
-    const firebaseConfig = null;
+  <section id="tab-table" class="hidden">
+    <div class="chips" id="leagueChips"></div>
+    <div id="standingsBox"></div>
+  </section>
 
-    const MATCHES = [
-      { id: "m1", league: "الدوري المصري", home: "الأهلي", away: "الزمالك", time: "اليوم 20:00", final: { home: 2, away: 1 } },
-      { id: "m2", league: "الدوري الإنجليزي", home: "ليفربول", away: "أرسنال", time: "اليوم 22:00", final: { home: 1, away: 1 } },
-      { id: "m3", league: "الدوري الإسباني", home: "برشلونة", away: "ريال مدريد", time: "غداً 22:00", final: { home: 3, away: 2 } },
-      { id: "m4", league: "دوري الأبطال", home: "بايرن ميونخ", away: "إنتر", time: "غداً 22:00", final: { home: 2, away: 0 } },
-      { id: "m5", league: "الدوري المصري", home: "بيراميدز", away: "المصري", time: "بعد غد 19:00", final: { home: 1, away: 0 } }
-    ];
+  <section id="tab-news" class="hidden">
+    <div id="newsList"></div>
+  </section>
+</main>
 
-    const STORAGE_KEY = "tawaqaha_state_v1";
+<nav class="bottomnav">
+  <button data-tab="matches" class="active"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.6l3 2.2-1.1 3.5h-3.8L9 9.8z" fill="currentColor" stroke="none"/><path d="M12 3.5v4.1M4.2 10.2l4.8-.4M19.8 10.2l-4.8-.4M7 19.6l2.1-4.3M17 19.6l-2.1-4.3"/></svg></i>الماتشات</button>
+  <button data-tab="table"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M3.5 14.5h17M9 9.5v10"/></svg></i>الترتيب</button>
+  <button data-tab="news"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M7 9.5h6M7 13h10M7 16h7"/></svg></i>الأخبار</button>
+</nav>
 
-    function defaultState() {
-      return {
-        playerName: "لاعب",
-        leagueCode: "SHLLA7",
-        predictions: {
-          m1: { home: 1, away: 0 },
-          m2: { home: 1, away: 1 },
-          m3: { home: 2, away: 1 },
-          m4: { home: 1, away: 0 },
-          m5: { home: 2, away: 1 }
-        },
-        unlockedStats: {},
-        points: 0,
-        members: [
-          { name: "كريم", points: 7 },
-          { name: "سارة", points: 5 },
-          { name: "عمر", points: 4 }
-        ]
+<script>
+(function () {
+  "use strict";
+
+  var API = "https://webws.365scores.com/web/";
+  var Q = "appTypeId=5&langId=27&timezoneName=Africa%2FCairo&userCountryId=1";
+
+  var MAJOR = [7, 11, 17, 25, 35, 552, 649];
+  var ORDER = { 7: 1, 11: 2, 17: 3, 25: 4, 35: 5, 552: 6, 649: 7 };
+  var CUPS = [8, 13, 553];
+  var HOME_COUNTRIES = [1, 2, 3, 4, 5, 122, 131];
+  var CUP_RE = /كأس|كوبا|كوب|Cup|Copa|Coupe|Taça|السوبر|Super Cup/i;
+
+  var LEAGUES = [
+    { id: 7, name: "الإنجليزي", sport: 1 },
+    { id: 11, name: "الإسباني", sport: 1 },
+    { id: 17, name: "الإيطالي", sport: 1 },
+    { id: 25, name: "الألماني", sport: 1 },
+    { id: 35, name: "الفرنسي", sport: 1 },
+    { id: 552, name: "المصري", sport: 1 },
+    { id: 649, name: "السعودي", sport: 1 },
+    { id: 8935, name: "طائرة مصر", sport: 8 }
+  ];
+
+  var FILTERS = [
+    { key: "important", label: "المهم" },
+    { key: "football", label: "كل كورة" },
+    { key: "egypt", label: "مصر" },
+    { key: "saudi", label: "السعودية" },
+    { key: "cups", label: "الكؤوس" },
+    { key: "other", label: "رياضات تانية" }
+  ];
+
+  var state = {
+    tab: "matches",
+    filter: "important",
+    dayOffset: 0,
+    cache: {},          // "date|sport" -> payload
+    otherSportsLoaded: {}, // date -> bool
+    leagueId: 7,
+    standings: {},
+    news: null,
+    newsAt: 0,
+    loading: false
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var el = function (tag, cls, txt) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (txt != null) n.textContent = txt;
+    return n;
+  };
+
+  /* ---------- date helpers ---------- */
+  function dayDate(offset) {
+    var d = new Date();
+    d.setHours(12, 0, 0, 0);
+    d.setDate(d.getDate() + offset);
+    return d;
+  }
+  function apiDate(d) {
+    var dd = String(d.getDate()).padStart(2, "0");
+    var mm = String(d.getMonth() + 1).padStart(2, "0");
+    return dd + "/" + mm + "/" + d.getFullYear();
+  }
+  var AR_DAYS = ["الأحد", "الاتنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+  var AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+  function dateLabel(d, offset) {
+    var rel = offset === 0 ? "النهاردة" : offset === -1 ? "امبارح" : offset === 1 ? "بكرة" : AR_DAYS[d.getDay()];
+    return rel + " <span>" + d.getDate() + " " + AR_MONTHS[d.getMonth()] + "</span>";
+  }
+  function hhmm(iso) {
+    try {
+      var t = new Date(iso);
+      return t.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Africa/Cairo" });
+    } catch (e) { return ""; }
+  }
+  function ago(iso) {
+    var t = new Date(iso).getTime();
+    if (!t) return "";
+    var m = Math.round((Date.now() - t) / 60000);
+    if (m < 1) return "دلوقتي";
+    if (m < 60) return "منذ " + m + " دقيقة";
+    var h = Math.round(m / 60);
+    if (h < 24) return "منذ " + h + " ساعة";
+    return "منذ " + Math.round(h / 24) + " يوم";
+  }
+
+  /* ---------- fetch helpers ---------- */
+  function getJSON(url) {
+    return fetch(url, { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    });
+  }
+  function scores(dateStr, sport) {
+    var key = dateStr + "|" + sport;
+    if (state.cache[key]) return Promise.resolve(state.cache[key]);
+    var url = API + "games/allscores/?" + Q + "&sports=" + sport +
+      "&startDate=" + encodeURIComponent(dateStr) + "&endDate=" + encodeURIComponent(dateStr);
+    return getJSON(url).then(function (d) {
+      state.cache[key] = d;
+      return d;
+    });
+  }
+
+  /* ---------- classification ---------- */
+  function isCup(c) {
+    return (CUPS.indexOf(c.id) !== -1 || CUP_RE.test(c.name || "")) && HOME_COUNTRIES.indexOf(c.countryId) !== -1;
+  }
+  function compPriority(c) {
+    if (ORDER[c.id]) return ORDER[c.id];
+    if (isCup(c)) return 20;
+    if (c.countryId === 131) return 30;
+    if (c.countryId === 122) return 31;
+    return 50;
+  }
+  function statusOf(g) {
+    if (g.statusGroup === 3) return "live";
+    if (g.statusGroup === 4) return /تأجل|أجل/.test(g.statusText || "") ? "off" : "ended";
+    return "soon";
+  }
+
+  /* ---------- matches ---------- */
+  function renderFilters() {
+    var box = $("filters");
+    box.innerHTML = "";
+    FILTERS.forEach(function (f) {
+      var b = el("button", "chip" + (state.filter === f.key ? " active" : ""), f.label);
+      b.onclick = function () {
+        state.filter = f.key;
+        renderFilters();
+        loadMatches(true);
       };
+      box.appendChild(b);
+    });
+  }
+
+  function passFilter(g, comps) {
+    var c = comps[g.competitionId];
+    if (!c) return false;
+    switch (state.filter) {
+      case "important":
+        return c.sportId === 1 && (MAJOR.indexOf(c.id) !== -1 || isCup(c) || c.countryId === 131);
+      case "football": return c.sportId === 1;
+      case "cups": return isCup(c);
+      case "egypt": return c.countryId === 131;
+      case "saudi": return c.countryId === 122;
+      case "other": return c.sportId !== 1;
+      default: return true;
     }
+  }
 
-    let state = loadState();
+  function needOtherSports() {
+    return state.filter === "egypt" || state.filter === "other";
+  }
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? { ...defaultState(), ...JSON.parse(raw) } : defaultState();
-      } catch {
-        return defaultState();
-      }
+  function loadMatches(force) {
+    var d = dayDate(state.dayOffset);
+    var dateStr = apiDate(d);
+    $("dateLabel").innerHTML = dateLabel(d, state.dayOffset);
+    var list = $("matchesList");
+    if (force || !state.cache[dateStr + "|1"]) {
+      list.innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
     }
-
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    var jobs = [scores(dateStr, 1)];
+    if (needOtherSports() && !state.otherSportsLoaded[dateStr]) {
+      jobs = jobs.concat([scores(dateStr, 2), scores(dateStr, 5), scores(dateStr, 8)]);
     }
-
-    function outcome(h, a) {
-      if (h > a) return "H";
-      if (a > h) return "A";
-      return "D";
-    }
-
-    function calcPoints() {
-      let total = 0;
-      for (const m of MATCHES) {
-        const p = state.predictions[m.id] || { home: 0, away: 0 };
-        if (p.home === m.final.home && p.away === m.final.away) {
-          total += 3;
-        } else if (outcome(p.home, p.away) === outcome(m.final.home, m.final.away)) {
-          total += 1;
-        }
-      }
-      state.points = total;
-      saveState();
-      renderLeaderboard();
-    }
-
-    function renderMatches() {
-      const container = document.getElementById("matchesList");
-      container.innerHTML = "";
-      for (const m of MATCHES) {
-        const p = state.predictions[m.id] || { home: 0, away: 0 };
-        const unlocked = !!state.unlockedStats[m.id];
-        const card = document.createElement("div");
-        card.className = "card";
-        card.innerHTML = `
-          <div class="match-top">
-            <span>${m.league}</span>
-            <span>${m.time}</span>
-          </div>
-          <div class="teams">
-            <div class="team-name">${m.home}</div>
-            <div class="score-box">
-              <button data-id="${m.id}" data-side="home" data-delta="-1">-</button>
-              <span class="score-val" id="h-${m.id}">${p.home}</span>
-              <button data-id="${m.id}" data-side="home" data-delta="1">+</button>
-              <span style="color:var(--muted);">:</span>
-              <button data-id="${m.id}" data-side="away" data-delta="-1">-</button>
-              <span class="score-val" id="a-${m.id}">${p.away}</span>
-              <button data-id="${m.id}" data-side="away" data-delta="1">+</button>
-            </div>
-            <div class="team-name">${m.away}</div>
-          </div>
-          <div class="actions">
-            <button class="btn btn-secondary" data-reward="${m.id}">
-              ${unlocked ? "إخفاء نسب الناس" : "إعلان اختياري: شوف نسب الناس"}
-            </button>
-          </div>
-          <div class="stats ${unlocked ? "show" : ""}" id="stats-${m.id}">
-            فوز ${m.home}: <strong>54%</strong> | تعادل: <strong>21%</strong> | فوز ${m.away}: <strong>25%</strong>
-          </div>
-        `;
-        container.appendChild(card);
-      }
-
-      container.querySelectorAll("button[data-delta]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const id = btn.dataset.id;
-          const side = btn.dataset.side;
-          const delta = Number(btn.dataset.delta);
-          state.predictions[id] = state.predictions[id] || { home: 0, away: 0 };
-          state.predictions[id][side] = Math.max(0, Math.min(15, state.predictions[id][side] + delta));
-          saveState();
-          renderMatches();
-        });
+    Promise.all(jobs).then(function (res) {
+      state.otherSportsLoaded[dateStr] = true;
+      var comps = {}, games = [];
+      res.forEach(function (payload) {
+        (payload.competitions || []).forEach(function (c) { comps[c.id] = c; });
+        (payload.games || []).forEach(function (g) { games.push(g); });
       });
+      renderMatches(games, comps);
+      $("stamp").textContent = "آخر تحديث " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Africa/Cairo" });
+    }).catch(function (err) {
+      list.innerHTML = "";
+      var s = el("div", "state", "مش عارف أجيب الماتشات دلوقتي. اتأكد من النت وجرب تاني.");
+      var b = el("button", null, "جرب تاني");
+      b.onclick = function () { loadMatches(true); };
+      s.appendChild(document.createElement("br"));
+      s.appendChild(b);
+      list.appendChild(s);
+    });
+  }
 
-      container.querySelectorAll("button[data-reward]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const id = btn.dataset.reward;
-          if (state.unlockedStats[id]) {
-            delete state.unlockedStats[id];
-            saveState();
-            renderMatches();
-            return;
-          }
-          showRewardedAd(id);
-        });
-      });
+  function renderMatches(games, comps) {
+    var list = $("matchesList");
+    var shown = games.filter(function (g) { return passFilter(g, comps); });
+
+    var live = shown.filter(function (g) { return statusOf(g) === "live"; }).length;
+    var ended = shown.filter(function (g) { return statusOf(g) === "ended"; }).length;
+    var k = $("kpis");
+    k.innerHTML = "";
+    [[shown.length, "ماتش"], [live, "مباشر"], [ended, "انتهت"]].forEach(function (p) {
+      var box = el("div", "kpi");
+      box.appendChild(el("b", null, String(p[0])));
+      box.appendChild(el("span", null, p[1]));
+      k.appendChild(box);
+    });
+
+    if (!shown.length) {
+      list.innerHTML = "";
+      list.appendChild(el("div", "state", state.filter === "football" ? "مفيش ماتشات كورة في اليوم ده." : "مفيش ماتشات في القسم ده النهاردة."));
+      return;
     }
 
-    function showRewardedAd(matchId) {
-      const modal = document.getElementById("rewardModal");
-      const text = document.getElementById("rewardTimerText");
-      let left = 3;
-      text.textContent = `جاري فتح نسب توقعات الناس خلال ${left} ثواني...`;
-      modal.classList.add("show");
+    var byComp = {};
+    shown.forEach(function (g) {
+      (byComp[g.competitionId] = byComp[g.competitionId] || []).push(g);
+    });
+    var keys = Object.keys(byComp).sort(function (a, b) {
+      return compPriority(comps[a]) - compPriority(comps[b]);
+    });
 
-      const timer = setInterval(() => {
-        left -= 1;
-        if (left > 0) {
-          text.textContent = `جاري فتح نسب توقعات الناس خلال ${left} ثواني...`;
+    list.innerHTML = "";
+    keys.forEach(function (cid) {
+      var c = comps[cid] || { name: "بطولة" };
+      var arr = byComp[cid].sort(function (a, b) { return new Date(a.startTime) - new Date(b.startTime); });
+      var wrap = el("div", "comp");
+      var head = el("div", "comp-head");
+      head.appendChild(el("b", null, c.name));
+      head.appendChild(el("span", null, arr.length + " ماتش"));
+      wrap.appendChild(head);
+
+      arr.forEach(function (g) {
+        var st = statusOf(g);
+        var card = el("div", "game" + (st === "live" ? " live" : ""));
+        var top = el("div", "g-top");
+        var badge = el("span", "badge " + st);
+        if (st === "live") {
+          var mins = g.gameTime ? Math.floor(g.gameTime) + "′" : "";
+          badge.textContent = "مباشر" + (mins ? " " + mins : "");
+        } else if (st === "ended") {
+          badge.textContent = "انتهت";
+        } else if (st === "off") {
+          badge.textContent = g.statusText || "مؤجلة";
         } else {
-          clearInterval(timer);
-          modal.classList.remove("show");
-          state.unlockedStats[matchId] = true;
-          saveState();
-          renderMatches();
+          badge.textContent = hhmm(g.startTime);
         }
-      }, 1000);
-    }
+        top.appendChild(badge);
+        top.appendChild(el("span", null, st === "live" ? (g.statusText || "") : st === "soon" ? "" : hhmm(g.startTime)));
+        card.appendChild(top);
 
-    function renderLeaderboard() {
-      document.getElementById("playerNameLabel").textContent = state.playerName;
-      document.getElementById("leagueCodeBadge").textContent = state.leagueCode;
+        var teams = el("div", "teams");
+        var home = g.homeCompetitor || {}, away = g.awayCompetitor || {};
+        var hs = home.score, as = away.score;
+        if (hs != null && Number(hs) < 0) hs = null;
+        if (as != null && Number(as) < 0) as = null;
 
-      const combined = [
-        ...state.members.filter(x => x.name !== state.playerName),
-        { name: `${state.playerName} (أنت)`, points: state.points }
-      ].sort((a, b) => b.points - a.points);
+        var hEl = el("div", "team home");
+        hEl.appendChild(dotFor(home));
+        hEl.appendChild(el("span", null, home.name || "—"));
 
-      const tbody = document.getElementById("leaderboardBody");
-      tbody.innerHTML = combined.map((row, idx) => `
-        <tr>
-          <td>${idx + 1}</td>
-          <td>${row.name}</td>
-          <td><strong>${row.points}</strong></td>
-        </tr>
-      `).join("");
-    }
+        var aEl = el("div", "team away");
+        aEl.appendChild(dotFor(away));
+        aEl.appendChild(el("span", null, away.name || "—"));
 
-    document.querySelectorAll(".tab").forEach(tab => {
-      tab.addEventListener("click", () => {
-        document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-        tab.classList.add("active");
-        const target = tab.dataset.tab;
-        document.getElementById("tab-matches").classList.toggle("hidden-tab", target !== "matches");
-        document.getElementById("tab-league").classList.toggle("hidden-tab", target !== "league");
-        document.getElementById("tab-rules").classList.toggle("hidden-tab", target !== "rules");
+        var sc = el("div", "score" + (hs == null || as == null ? " vs" : ""));
+        if (hs == null || as == null) sc.textContent = "VS";
+        else {
+          var sh = el("span", null, fmt(hs));
+          var dash = el("span", "dash", "-");
+          var sa = el("span", null, fmt(as));
+          sc.appendChild(sh); sc.appendChild(dash); sc.appendChild(sa);
+          if (home.isWinner) hEl.classList.add("winner");
+          if (away.isWinner) aEl.classList.add("winner");
+        }
+
+        teams.appendChild(hEl);
+        teams.appendChild(sc);
+        teams.appendChild(aEl);
+        card.appendChild(teams);
+        wrap.appendChild(card);
       });
+      list.appendChild(wrap);
     });
+  }
 
-    document.getElementById("editNameBtn").addEventListener("click", () => {
-      const next = prompt("اكتب اسمك اللي هيظهر لصحابك:", state.playerName);
-      if (next && next.trim()) {
-        state.playerName = next.trim().slice(0, 20);
-        saveState();
-        renderLeaderboard();
-      }
+  function fmt(n) {
+    n = Number(n);
+    return isFinite(n) ? String(Math.round(n)) : "0";
+  }
+  function dotFor(team) {
+    var d = el("div", "dot");
+    var color = team.color && /^#/.test(team.color) ? team.color : "#2f4a63";
+    d.style.background = color;
+    d.textContent = (team.symbolicName || team.name || "?").slice(0, 3).toUpperCase();
+    d.style.fontSize = "0.55rem";
+    return d;
+  }
+
+  /* ---------- standings ---------- */
+  function renderLeagueChips() {
+    var box = $("leagueChips");
+    box.innerHTML = "";
+    LEAGUES.forEach(function (l) {
+      var b = el("button", "chip" + (state.leagueId === l.id ? " active" : ""), l.name);
+      b.onclick = function () {
+        state.leagueId = l.id;
+        renderLeagueChips();
+        loadStandings(l.id);
+      };
+      box.appendChild(b);
     });
+  }
 
-    document.getElementById("savePredsBtn").addEventListener("click", () => {
-      saveState();
-      alert("تم حفظ توقعاتك ✅");
+  function loadStandings(id) {
+    var box = $("standingsBox");
+    if (state.standings[id]) { renderStandings(state.standings[id]); return; }
+    box.innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+    var url = API + "standings/?" + Q + "&competitions=" + id + "&live=false";
+    getJSON(url).then(function (d) {
+      var s = (d.standings || [])[0];
+      if (!s) throw new Error("no standings");
+      state.standings[id] = s;
+      renderStandings(s);
+    }).catch(function () {
+      box.innerHTML = "";
+      var e = el("div", "state", "الترتيب مش متاح للدوري ده دلوقتي.");
+      var b = el("button", null, "جرب تاني");
+      b.onclick = function () { loadStandings(id); };
+      e.appendChild(document.createElement("br"));
+      e.appendChild(b);
+      box.appendChild(e);
     });
+  }
 
-    document.getElementById("simulateBtn").addEventListener("click", () => {
-      calcPoints();
-      alert(`تم حساب النقط! مجموعك الآن: ${state.points} نقط`);
+  function renderStandings(s) {
+    var box = $("standingsBox");
+    var rows = (s.rows || []).slice();
+    rows.sort(function (a, b) { return (a.position || 99) - (b.position || 99); });
+    var card = el("div", "table-card");
+    var t = el("table");
+    var thead = el("thead");
+    var hr = el("tr");
+    ["#", "الفريق", "لعب", "ف", "ت", "خ", "+/-", "نقاط"].forEach(function (h) {
+      hr.appendChild(el("th", null, h));
     });
-
-    document.getElementById("copyCodeBtn").addEventListener("click", () => {
-      navigator.clipboard?.writeText(state.leagueCode);
-      alert(`تم نسخ كود الدوري: ${state.leagueCode}`);
+    thead.appendChild(hr);
+    t.appendChild(thead);
+    var tb = el("tbody");
+    rows.forEach(function (r) {
+      var tr = el("tr");
+      if ((r.position || 99) <= 4) tr.className = "top";
+      tr.appendChild(el("td", null, String(r.position || "")));
+      var nm = el("td", "name", (r.competitor && r.competitor.name) || "—");
+      tr.appendChild(nm);
+      tr.appendChild(el("td", null, fmt(r.gamePlayed)));
+      tr.appendChild(el("td", null, fmt(r.gamesWon)));
+      tr.appendChild(el("td", null, fmt(r.gamesEven)));
+      tr.appendChild(el("td", null, fmt(r.gamesLost)));
+      var diff = (Number(r["for"]) || 0) - (Number(r.against) || 0);
+      var dc = el("td", null, (diff > 0 ? "+" : "") + diff);
+      dc.setAttribute("dir", "ltr");
+      tr.appendChild(dc);
+      tr.appendChild(el("td", "pts", fmt(r.points)));
+      tb.appendChild(tr);
     });
+    t.appendChild(tb);
+    card.appendChild(t);
+    box.innerHTML = "";
+    var head = el("div", "comp-head");
+    head.appendChild(el("b", null, s.displayName || "الترتيب"));
+    box.appendChild(head);
+    box.appendChild(card);
+  }
 
-    document.getElementById("joinLeagueBtn").addEventListener("click", () => {
-      const code = document.getElementById("joinCodeInput").value.trim().toUpperCase();
-      if (!code) return;
-      state.leagueCode = code;
-      saveState();
-      renderLeaderboard();
+  /* ---------- news ---------- */
+  function newsFromScores() {
+    var comps = ["", "7", "11", "17", "25", "35", "552", "649"];
+    return Promise.all(comps.map(function (c) {
+      var url = API + "news/?" + Q + (c ? "&competitions=" + c : "");
+      return getJSON(url).then(function (d) { return (d.news || []).map(function (n) {
+        n._src = "365";
+        return n;
+      }); }).catch(function () { return []; });
+    })).then(function (arrs) {
+      var all = [];
+      arrs.forEach(function (a) { all = all.concat(a); });
+      return all;
     });
+  }
 
-    document.getElementById("newLeagueBtn").addEventListener("click", () => {
-      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      let code = "";
-      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
-      state.leagueCode = code;
-      saveState();
-      renderLeaderboard();
-    });
+  function rssNews(feed, label) {
+    var u = "https://api.rss2json.com/v1/api.json?count=10&rss_url=" + encodeURIComponent(feed);
+    return getJSON(u).then(function (d) {
+      if (d.status !== "ok") return [];
+      return (d.items || []).map(function (i) {
+        return { title: i.title, url: i.link, publishDate: i.pubDate, image: i.thumbnail, _src: label };
+      });
+    }).catch(function () { return []; });
+  }
 
-    document.getElementById("closeAdBtn").addEventListener("click", () => {
-      document.getElementById("adBar").classList.add("hidden");
-    });
-
-    if (firebaseConfig) {
-      console.log("Firebase config detected — wire Firestore sync here if needed.");
+  function loadNews(force) {
+    var box = $("newsList");
+    if (!force && state.news && Date.now() - state.newsAt < 10 * 60 * 1000) {
+      renderNews(state.news);
+      return;
     }
+    box.innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+    Promise.all([
+      newsFromScores(),
+      rssNews("https://arabic.sport360.com/rss", "سبورت 360")
+    ]).then(function (r) {
+      var seen = {}, items = [];
+      r[0].concat(r[1]).forEach(function (n) {
+        if (!n || !n.title) return;
+        n.title = String(n.title).replace(/\s*[-–—|]\s*(365Scores|Goal\.com|Sport360.*)$/i, "").trim();
+        var key = String(n.title).trim().slice(0, 60);
+        if (seen[key]) return;
+        seen[key] = 1;
+        items.push(n);
+      });
+      items.sort(function (a, b) { return new Date(b.publishDate || 0) - new Date(a.publishDate || 0); });
+      items = items.slice(0, 25);
+      state.news = items;
+      state.newsAt = Date.now();
+      renderNews(items);
+    }).catch(function () {
+      box.innerHTML = "";
+      box.appendChild(el("div", "state", "الأخبار مش راضية تيجي دلوقتي، جرب بعد شوية."));
+    });
+  }
 
-    renderMatches();
-    renderLeaderboard();
-  </script>
+  function renderNews(items) {
+    var box = $("newsList");
+    box.innerHTML = "";
+    if (!items || !items.length) {
+      box.appendChild(el("div", "state", "مفيش أخبار متاحة دلوقتي."));
+      return;
+    }
+    items.forEach(function (n) {
+      var a = el("a", "news");
+      a.href = n.url || "#";
+      a.target = "_blank";
+      a.rel = "noopener";
+      if (n.image) {
+        var img = el("img");
+        img.src = n.image;
+        img.loading = "lazy";
+        img.onerror = function () { img.remove(); };
+        a.appendChild(img);
+      }
+      a.appendChild(el("b", null, n.title));
+      var meta = (n._src === "365" ? "365" : n._src) + " · " + ago(n.publishDate);
+      a.appendChild(el("small", null, meta));
+      box.appendChild(a);
+    });
+  }
+
+  /* ---------- tabs ---------- */
+  function setTab(tab) {
+    state.tab = tab;
+    ["matches", "table", "news"].forEach(function (t) {
+      $("tab-" + t).classList.toggle("hidden", t !== tab);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".bottomnav button"), function (b) {
+      b.classList.toggle("active", b.getAttribute("data-tab") === tab);
+    });
+    if (tab === "matches") loadMatches(false);
+    if (tab === "table") loadStandings(state.leagueId);
+    if (tab === "news") loadNews(false);
+  }
+
+  /* ---------- wiring ---------- */
+  Array.prototype.forEach.call(document.querySelectorAll(".bottomnav button"), function (b) {
+    b.onclick = function () { setTab(b.getAttribute("data-tab")); };
+  });
+  $("prevDay").onclick = function () { state.dayOffset -= 1; loadMatches(true); };
+  $("nextDay").onclick = function () { state.dayOffset += 1; loadMatches(true); };
+  $("refresh").onclick = function () {
+    var btn = $("refresh");
+    btn.classList.add("spin");
+    state.cache = {};
+    state.otherSportsLoaded = {};
+    state.standings = {};
+    state.news = null;
+    var done = function () { btn.classList.remove("spin"); };
+    if (state.tab === "matches") { loadMatches(true); setTimeout(done, 900); }
+    else if (state.tab === "table") { loadStandings(state.leagueId); setTimeout(done, 900); }
+    else { loadNews(true); setTimeout(done, 900); }
+  };
+
+  renderFilters();
+  renderLeagueChips();
+  setTab("matches");
+
+  // refresh live scores every 60s while the matches tab is open
+  setInterval(function () {
+    if (state.tab !== "matches" || document.hidden) return;
+    var d = apiDate(dayDate(state.dayOffset));
+    var payloads = [state.cache[d + "|1"], state.cache[d + "|8"], state.cache[d + "|2"], state.cache[d + "|5"]];
+    var hasLive = false;
+    payloads.forEach(function (p) {
+      if (!p) return;
+      (p.games || []).forEach(function (g) { if (g.statusGroup === 3) hasLive = true; });
+    });
+    if (hasLive) {
+      state.cache = {};
+      state.otherSportsLoaded = {};
+      loadMatches(false);
+    }
+  }, 60000);
+})();
+</script>
 </body>
 </html>
