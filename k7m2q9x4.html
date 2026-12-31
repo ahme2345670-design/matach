@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex, nofollow, noarchive" />
+<meta name="referrer" content="no-referrer" />
+<title>عداد التحميل</title>
+<style>
+  :root{--bg:#0b1118;--card:#131c27;--text:#f3f6fa;--muted:#93a3b8;--accent:#16a34a;--border:#263548}
+  *{box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+  body{margin:0;background:var(--bg);color:var(--text);display:grid;place-items:center;min-height:100vh;padding:24px}
+  .box{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:26px 24px;max-width:460px;width:100%}
+  h1{font-size:1rem;margin:0 0 18px;color:var(--muted);font-weight:700}
+  .num{font-size:3rem;font-weight:800;color:var(--accent);line-height:1}
+  .lbl{margin-top:8px;font-size:.9rem;color:var(--text)}
+  .rows{margin-top:20px;border-top:1px dashed var(--border);padding-top:14px;font-size:.78rem;color:var(--muted);display:grid;gap:6px}
+  .rows b{color:var(--text);font-weight:700}
+  .err{color:#fca5a5;font-size:.85rem}
+  button{margin-top:16px;background:var(--accent);color:#04140a;border:0;border-radius:10px;padding:9px 16px;font-weight:800;font-size:.8rem;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>عداد تحميل تطبيق الماتش</h1>
+  <div class="num" id="n">—</div>
+  <div class="lbl" id="lbl">جاري القراءة…</div>
+  <div class="rows" id="rows"></div>
+  <button id="again">اقرأ تاني</button>
+</div>
+<script>
+(function () {
+  var REPO = "ahme2345670-design/tawaqaha";
+  var ASSET = "tawaqaha.apk";
+  var CACHE_KEY = "almatch_dl_count_v1";
+  var CACHE_MS = 5 * 60 * 1000;
+
+  function fmt(n) { try { return Number(n).toLocaleString("ar-EG"); } catch (e) { return String(n); } }
+
+  function paint(data) {
+    document.getElementById("n").textContent = fmt(data.count);
+    document.getElementById("lbl").textContent = "مرة تحميل";
+    var rows = document.getElementById("rows");
+    rows.innerHTML = "";
+    function row(k, v) { var d = document.createElement("div"); d.innerHTML = k + " <b>" + v + "</b>"; rows.appendChild(d); }
+    row("الإصدار:", data.tag || "—");
+    row("آخر قراءة:", data.at ? new Date(data.at).toLocaleString("ar-EG") : "—");
+    row("الحجم:", data.size ? Math.round(data.size / 1024) + " كيلوبايت" : "—");
+  }
+
+  function load(force) {
+    var cached = null;
+    try { cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); } catch (e) { }
+    if (!force && cached && Date.now() - cached.at < CACHE_MS) { paint(cached); return; }
+    fetch("https://api.github.com/repos/" + REPO + "/releases?per_page=10", { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (list) {
+        var found = null;
+        (list || []).forEach(function (rel) {
+          if (found) return;
+          var a = (rel.assets || []).filter(function (x) { return x.name === ASSET; })[0];
+          if (a) found = { count: a.download_count, tag: rel.tag_name, size: a.size, at: Date.now() };
+        });
+        if (!found) throw new Error("asset not found");
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify(found)); } catch (e) { }
+        paint(found);
+      })
+      .catch(function (e) {
+        document.getElementById("n").textContent = "—";
+        document.getElementById("lbl").className = "err";
+        document.getElementById("lbl").textContent = "مش قادر أقرا الرقم دلوقتي (" + e.message + ")";
+      });
+  }
+
+  document.getElementById("again").onclick = function () { load(true); };
+  load(false);
+})();
+</script>
+</body>
+</html>
