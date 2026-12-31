@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الماتش ⚽ — كل الكورة في مكان واحد</title>
+<meta name="description" content="الماتش: نتايج لايف بالدقيقة، إحصائيات مفصلة، تشكيل على أرضية الملعب، صفحات الفرق واللاعبين، وأخبار الكورة — عربي بالكامل وبدون إعلانات.">
+<meta name="theme-color" content="#0b1118">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%2316a34a'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%230b1118'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0b1118; --bg-2:#0e1620; --card:#121b26; --card-2:#16212e;
+    --line:#1e2b3a; --text:#f3f6fa; --muted:#93a3b8;
+    --green:#16a34a; --green-2:#22c55e; --green-soft:rgba(34,197,94,.12);
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(900px 520px at 80% -10%, rgba(22,163,74,.18), transparent 60%),
+      radial-gradient(700px 420px at 10% 0%, rgba(34,197,94,.08), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Tahoma,"Noto Kufi Arabic",Arial,sans-serif;
+    line-height:1.75; -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+
+  /* ---------- top bar ---------- */
+  .top{display:flex;align-items:center;gap:12px;padding:18px 0}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.15rem}
+  .mark{width:34px;height:34px;border-radius:50%;background:var(--green);display:grid;place-items:center;flex:0 0 auto}
+  .mark svg{width:20px;height:20px;display:block}
+  .top nav{margin-inline-start:auto;display:flex;gap:18px;font-size:.92rem;color:var(--muted)}
+  .top nav a{text-decoration:none}
+  .top nav a:hover{color:var(--text)}
+
+  /* ---------- hero ---------- */
+  .hero{display:grid;grid-template-columns:1.05fr .95fr;gap:44px;align-items:center;padding:34px 0 20px}
+  .pill{display:inline-flex;align-items:center;gap:8px;background:var(--green-soft);color:#8ef0b3;
+    border:1px solid rgba(34,197,94,.28);border-radius:999px;padding:6px 14px;font-size:.82rem;font-weight:700}
+  h1{font-size:3.1rem;line-height:1.15;margin:16px 0 10px;font-weight:900;letter-spacing:-.5px}
+  h1 span{color:var(--green-2)}
+  .tag{font-size:1.16rem;color:#cfdae7;margin:0 0 8px;font-weight:700}
+  .lead{color:var(--muted);font-size:1rem;margin:0 0 24px;max-width:46ch}
+  .cta{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  .btn{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;
+    padding:14px 26px;border-radius:14px;font-size:1rem;border:1px solid transparent;transition:transform .15s ease}
+  .btn:active{transform:translateY(1px)}
+  .btn-main{background:linear-gradient(180deg,var(--green-2),var(--green));color:#04140a;box-shadow:0 12px 30px -12px rgba(34,197,94,.7)}
+  .btn-ghost{background:transparent;border-color:var(--line);color:var(--text)}
+  .under{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:.82rem;margin-top:14px}
+  .under b{color:#cfdae7}
+
+  /* ---------- phone mock ---------- */
+  .phone{position:relative;justify-self:center;width:290px;height:580px;border-radius:38px;
+    background:linear-gradient(180deg,#1a2531,#0d151e);border:1px solid #24344a;
+    box-shadow:0 40px 80px -30px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.05);padding:14px}
+  .screen{height:100%;border-radius:26px;background:var(--bg-2);overflow:hidden;display:flex;flex-direction:column}
+  .s-head{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 8px;font-size:.72rem;color:var(--muted)}
+  .s-title{font-weight:800;color:var(--text);font-size:.86rem}
+  .chip-row{display:flex;gap:6px;padding:0 10px 8px;overflow:hidden}
+  .chip{font-size:.62rem;padding:4px 10px;border-radius:999px;background:var(--card-2);color:#b9c8d8;white-space:nowrap}
+  .chip.on{background:var(--green);color:#04140a;font-weight:800}
+  .match{background:var(--card);border-radius:12px;margin:0 10px 8px;padding:9px 10px;border:1px solid var(--line)}
+  .match .row{display:flex;align-items:center;justify-content:space-between;font-size:.74rem}
+  .match .row + .row{margin-top:4px}
+  .team{display:flex;align-items:center;gap:6px;font-weight:700}
+  .dot{width:14px;height:14px;border-radius:50%;background:#2b3d52;flex:0 0 auto}
+  .dot.a{background:var(--green)}
+  .score{font-weight:900;color:var(--green-2);font-size:.9rem}
+  .minute{font-size:.6rem;color:#fca5a5;font-weight:800}
+  .live-bar{height:3px;background:linear-gradient(90deg,var(--green),transparent);border-radius:2px;margin-top:6px}
+  .s-nav{margin-top:auto;display:flex;justify-content:space-around;padding:9px 0 12px;border-top:1px solid var(--line);font-size:.6rem;color:var(--muted)}
+  .s-nav b{color:var(--green-2);display:block;text-align:center;font-size:.72rem}
+
+  /* ---------- sections ---------- */
+  section{padding:56px 0}
+  .sec-head{max-width:60ch;margin-bottom:28px}
+  h2{font-size:2rem;margin:0 0 8px;font-weight:900;letter-spacing:-.3px}
+  .sec-head p{color:var(--muted);margin:0}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .card{background:linear-gradient(180deg,var(--card),var(--card-2));border:1px solid var(--line);
+    border-radius:var(--radius);padding:20px}
+  .card .ic{width:40px;height:40px;border-radius:12px;background:var(--green-soft);display:grid;place-items:center;margin-bottom:12px}
+  .card .ic svg{width:21px;height:21px;stroke:var(--green-2);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .card h3{margin:0 0 6px;font-size:1.02rem;font-weight:800}
+  .card p{margin:0;color:var(--muted);font-size:.9rem}
+
+  /* ---------- roadmap ---------- */
+  .roadmap{background:linear-gradient(180deg,rgba(22,163,74,.07),transparent 70%);
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .road{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  .road .item{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);
+    border-radius:14px;padding:16px}
+  .road .item .badge{flex:0 0 auto;font-size:.68rem;font-weight:800;color:#8ef0b3;background:var(--green-soft);
+    border:1px solid rgba(34,197,94,.25);border-radius:999px;padding:3px 10px;margin-top:3px}
+  .road .item b{display:block;font-size:.96rem}
+  .road .item small{color:var(--muted);font-size:.84rem}
+
+  /* ---------- download ---------- */
+  .dl{display:grid;grid-template-columns:1.1fr .9fr;gap:30px;align-items:center;
+    background:linear-gradient(135deg,rgba(22,163,74,.16),rgba(11,17,24,.2));
+    border:1px solid rgba(34,197,94,.3);border-radius:26px;padding:34px}
+  .dl h2{margin:0 0 10px}
+  .dl p{color:#cfdae7;margin:0 0 20px}
+  .facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .fact{background:rgba(11,17,24,.5);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+  .fact small{display:block;color:var(--muted);font-size:.72rem}
+  .fact b{font-size:.98rem}
+
+  footer{padding:34px 0 46px;color:var(--muted);font-size:.86rem}
+  footer .row{display:flex;gap:18px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+  footer a{text-decoration:none;color:#cfdae7}
+  footer a:hover{color:var(--green-2)}
+
+  @media (max-width:900px){
+    .hero{grid-template-columns:1fr;gap:26px;padding-top:16px}
+    h1{font-size:2.3rem}
+    .phone{width:250px;height:500px;order:-1}
+    .grid{grid-template-columns:repeat(2,1fr)}
+    .dl{grid-template-columns:1fr;padding:24px}
+  }
+  @media (max-width:560px){
+    .wrap{padding:0 16px}
+    .top nav{display:none}
+    h1{font-size:2rem}
+    .tag{font-size:1.02rem}
+    .grid{grid-template-columns:1fr}
+    .road{grid-template-columns:1fr}
+    section{padding:40px 0}
+    h2{font-size:1.5rem}
+    .btn{width:100%;justify-content:center}
+    .facts{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div class="logo">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="#04140a"><circle cx="12" cy="12" r="9" fill="none" stroke="#04140a" stroke-width="2"/><path d="M12 7.6l2.3 1.7-.9 2.7h-2.8l-.9-2.7z" fill="#04140a"/></svg>
+      </span>
+      الماتش
+    </div>
+    <nav>
+      <a href="#features">المميزات</a>
+      <a href="#roadmap">قريبًا</a>
+      <a href="#download">التحميل</a>
+      <a href="./">افتح التطبيق</a>
+    </nav>
+  </header>
+
+  <section class="hero" style="padding-top:10px">
+    <div>
+      <span class="pill">بدون إعلانات · عربي بالكامل</span>
+      <h1>كل الكورة في <span>مكان واحد</span></h1>
+      <p class="tag">تابع آلاف الإحصائيات</p>
+      <p class="lead">نتايج لحظة بلحظة، أحداث الماتش بالدقيقة، إحصائيات مفصلة، التشكيل على أرضية الملعب، صفحات الفرق واللاعبين، وأخبار الكورة — كله جوه تطبيق واحد.</p>
+      <div class="cta">
+        <a class="btn btn-main" href="https://github.com/ahme2345670-design/matach/releases/download/v2.2/matach.apk">نزّل التطبيق</a>
+        <a class="btn btn-ghost" href="./">افتح من المتصفح</a>
+      </div>
+      <div class="under">
+        <span>الإصدار <b>2.3</b></span>
+        <span>أندرويد <b>7+</b></span>
+        <span>الحجم <b>75 كيلوبايت</b></span>
+      </div>
+    </div>
+
+    <div class="phone" aria-hidden="true">
+      <div class="screen">
+        <div class="s-head">
+          <span class="s-title">الماتش ⚽</span>
+          <span>لايف</span>
+        </div>
+        <div class="chip-row">
+          <span class="chip on">الأهم</span>
+          <span class="chip">كل كورة</span>
+          <span class="chip">مصر</span>
+          <span class="chip">السعودية</span>
+        </div>
+        <div class="match">
+          <div class="row"><span class="team"><i class="dot a"></i> الاتحاد</span><span class="score">1 - 0</span></div>
+          <div class="row"><span class="team"><i class="dot"></i> التعاون</span><span class="minute">مباشر 32′</span></div>
+          <div class="live-bar"></div>
+        </div>
+        <div class="match">
+          <div class="row"><span class="team"><i class="dot"></i> الخلود</span><span class="score">1 - 3</span></div>
+          <div class="row"><span class="team"><i class="dot"></i> الحزم</span><span style="font-size:.6rem;color:#93a3b8">انتهت</span></div>
+        </div>
+        <div class="match">
+          <div class="row"><span class="team"><i class="dot"></i> الزمالك</span><span class="score">0 - 1</span></div>
+          <div class="row"><span class="team"><i class="dot"></i> الشرقية إنبي</span><span style="font-size:.6rem;color:#93a3b8">انتهت</span></div>
+        </div>
+        <div class="s-nav">
+          <span><b>⚽</b>الماتشات</span>
+          <span><b>☰</b>الترتيب</span>
+          <span><b>📰</b>الأخبار</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<section id="features">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>اللي التطبيق بيعمله دلوقتي</h2>
+      <p>كل دي حاجات موجودة في النسخة اللي بتنزّلها النهاردة.</p>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+        <h3>نتايج لحظية</h3>
+        <p>ماتشات اليوم وكل الدوريات، بالنتيجة والدقيقة ووقت البداية، وبتتحدّث لوحدها.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 18V9M10 18V5M16 18v-6M22 18h-20"/></svg></div>
+        <h3>دقيقة بدقيقة</h3>
+        <p>أحداث الماتش زي ما بتحصل: الأهداف ومين صنعها، ضربات الجزاء مسجلة ولا مهدرة، الكروت والتبديلات.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 20V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14"/><path d="M8 10h8M8 14h5"/></svg></div>
+        <h3>إحصائيات مفصلة</h3>
+        <p>الاستحواذ، التسديدات، الركنيات، الفرص الخطيرة وأكتر — مقارنة جنب بعض للفريقين.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14M3 12h18"/><circle cx="12" cy="12" r="2.6"/></svg></div>
+        <h3>التشكيل على الملعب</h3>
+        <p>التشكيل الأساسي والبدلاء على أرضية ملعب حقيقية، بالمراكز والأسماء والصور.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l7 4v5c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V7z"/></svg></div>
+        <h3>صفحات الفرق</h3>
+        <p>ماتشات الفريق ونتايجه، قائمة اللاعبين، والمدرب — صفحة لكل فريق في الدوريات المتغطية.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/></svg></div>
+        <h3>صفحات اللاعبين</h3>
+        <p>إحصائيات اللاعب ومسيرته وآخر ماتشاته، بضغطة على اسمه من التشكيل أو الأحداث.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 19V5h16v14z"/><path d="M4 9h16M9 19V9"/></svg></div>
+        <h3>جدول الترتيب</h3>
+        <p>ترتيب الدوريات بالنقاط والفارق، ومكان فريقك في الجدول.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 3z"/><path d="M8 9h8M8 12h5"/></svg></div>
+        <h3>أخبار الكورة</h3>
+        <p>آخر الأخبار جوه التطبيق، والخبر بيفتح بصورته وعنوانه من غير ما تسيب البرنامج.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h16v10H4z"/><path d="M8 11h3M16 11h.01M8 14h6"/></svg></div>
+        <h3>القنوات والمعلقين</h3>
+        <p>الملعب، القناة الناقلة، المعلق، والحكم — كل التفاصيل قبل ما الماتش يبدأ.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="roadmap" class="roadmap">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>قريبًا</h2>
+      <p>حاجات شغالين عليها ومش موجودة في النسخة الحالية لحد دلوقتي.</p>
+    </div>
+    <div class="road">
+      <div class="item"><span class="badge">قريبًا</span><div><b>إشعارات الأهداف</b><small>تنبيه على الموبايل أول ما فريقك يسجل.</small></div></div>
+      <div class="item"><span class="badge">قريبًا</span><div><b>فرقك المفضلة</b><small>تختار فرقك فتظهر في أول القايمة وتتظبط عليها التنبيهات.</small></div></div>
+      <div class="item"><span class="badge">قريبًا</span><div><b>تذكير قبل الماتش</b><small>تنبيه قبل انطلاق مباراة فريقك بنص ساعة.</small></div></div>
+      <div class="item"><span class="badge">قريبًا</span><div><b>ودجت على الشاشة الرئيسية</b><small>نتايج فريقك من غير ما تفتح التطبيق.</small></div></div>
+      <div class="item"><span class="badge">قريبًا</span><div><b>ملخصات وأهداف بالفيديو</b><small>تشوف الهدف نفسه جوه صفحة الماتش.</small></div></div>
+      <div class="item"><span class="badge">قريبًا</span><div><b>إحصائيات أعمق للاعبين</b><small>خرائط تسديد، أهداف متوقعة، وأرقام لكل موسم.</small></div></div>
+      <div class="item"><span class="badge">قريبًا</span><div><b>رياضات تانية</b><small>سلة وتنس جنب الكورة، بنفس الشكل.</small></div></div>
+      <div class="item"><span class="badge">قريبًا</span><div><b>نسخة بدون نت</b><small>آخر النتايج والجداول تتفتح حتى لو الشبكة قطعت.</small></div></div>
+      <div class="item"><span class="badge">قريبًا</span><div><b>مشاركة الماتش كصورة</b><small>تعمل صورة للنتيجة أو الجدول وتنزّلها على واتساب.</small></div></div>
+      <div class="item"><span class="badge">قريبًا</span><div><b>نسخة آيفون</b><small>نفس التطبيق على iOS لما نخلص نسخة أندرويد.</small></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <div class="dl">
+      <div>
+        <h2>نزّل الماتش</h2>
+        <p>ملف صغير، مفيش إعلانات، ومفيش تسجيل. نزّله وافتحه وخلاص.</p>
+        <div class="cta">
+          <a class="btn btn-main" href="https://github.com/ahme2345670-design/matach/releases/download/v2.2/matach.apk">تحميل APK</a>
+          <a class="btn btn-ghost" href="download.html">صفحة التحميل</a>
+        </div>
+      </div>
+      <div class="facts">
+        <div class="fact"><small>الإصدار</small><b>2.3</b></div>
+        <div class="fact"><small>الحجم</small><b>75 كيلوبايت</b></div>
+        <div class="fact"><small>أندرويد</small><b>7 وأحدث</b></div>
+        <div class="fact"><small>اللغة</small><b>عربي بالكامل</b></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap row">
+    <div>الماتش ⚽ — نتايج لايف وإحصائيات</div>
+    <div style="display:flex;gap:18px;flex-wrap:wrap">
+      <a href="./">التطبيق</a>
+      <a href="download.html">التحميل</a>
+      <a href="#features">المميزات</a>
+      <a href="#roadmap">قريبًا</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
