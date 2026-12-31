@@ -35,7 +35,7 @@
   var CACHE_KEY = "almatch_dl_count_v1";
   var CACHE_MS = 5 * 60 * 1000;
 
-  function fmt(n) { try { return Number(n).toLocaleString("ar-EG"); } catch (e) { return String(n); } }
+  function fmt(n) { try { return Number(n).toLocaleString("en-US"); } catch (e) { return String(n); } }
 
   function paint(data) {
     document.getElementById("n").textContent = fmt(data.count);
