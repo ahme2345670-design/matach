@@ -283,6 +283,8 @@
   .tg-sc .dash { color: var(--muted); font-weight: 600; }
   .tg-sc.soon { color: var(--accent-2); font-weight: 700; }
   .tg-sc.live { color: #fca5a5; }
+  .g-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 7px; font-size: 0.66rem; color: var(--muted); }
+  .g-meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
   .sheet-info { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 8px 0 2px; }
   .sheet-info .chip { font-size: 0.68rem; color: var(--muted); background: var(--card-2); border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; }
   .sheet-info .chip b { color: #dbe6f2; font-weight: 800; margin-right: 4px; }
@@ -575,6 +577,32 @@
     });
   }
 
+  function decorateImportant(shown) {
+    var list = $("matchesList");
+    shown.slice(0, 8).forEach(function (g) {
+      var homeId = (g.homeCompetitor || {}).id, awayId = (g.awayCompetitor || {}).id;
+      var url = API + "game/?" + Q + "&gameId=" + g.id + "&matchupId=" + homeId + "-" + awayId + "-" + g.competitionId;
+      var cached = sheetState.lineupCache[g.id];
+      var p = cached ? Promise.resolve(cached) : getJSON(url).then(function (d) {
+        if (!sheetState.lineupCache[g.id]) sheetState.lineupCache[g.id] = d;
+        return d;
+      });
+      p.then(function (d) {
+        if (state.filter !== "important") return;
+        var gg = (d && d.game) || {};
+        var venue = ((gg.venue || {}).name || "").trim();
+        var chans = (gg.tvNetworks || []).map(function (t) { return (t.name || "").trim(); }).filter(Boolean);
+        if (!venue && !chans.length) return;
+        var card = list.querySelector('[data-gid="' + g.id + '"]');
+        if (!card || card.querySelector(".g-meta")) return;
+        var row = el("div", "g-meta");
+        if (venue) row.appendChild(el("span", null, "🏟 " + venue));
+        if (chans.length) row.appendChild(el("span", null, "📺 " + chans.join(" · ")));
+        card.appendChild(row);
+      }).catch(function () { });
+    });
+  }
+
   function renderMatches(games, comps) {
     var list = $("matchesList");
     var shown = games.filter(function (g) { return passFilter(g, comps); });
@@ -617,6 +645,7 @@
       arr.forEach(function (g) {
         var st = statusOf(g);
         var card = el("div", "game" + (st === "live" ? " live" : ""));
+        card.dataset.gid = g.id;
         var top = el("div", "g-top");
         var badge = el("span", "badge " + st);
         if (st === "live") {
@@ -671,6 +700,7 @@
       });
       list.appendChild(wrap);
     });
+    if (state.filter === "important") decorateImportant(shown);
   }
 
   function fmt(n) {
