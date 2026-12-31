@@ -226,7 +226,7 @@
   .sheet-tabs button.active { background: var(--accent); color: #fff; border-color: var(--accent-2); }
   .pitch-wrap { padding: 4px 0 6px; }
   .pitch {
-    position: relative; width: 100%; max-width: 360px; margin: 0 auto; aspect-ratio: 3 / 4.1; border-radius: 14px;
+    position: relative; width: 100%; max-width: 380px; margin: 0 auto; aspect-ratio: 3 / 4.7; border-radius: 14px;
     background: radial-gradient(circle at 50% 0%, #1b3a2a, #12291e 60%, #0f2419);
     border: 1px solid #1f4634; overflow: hidden;
   }
@@ -237,23 +237,42 @@
   .pitch .box-bot { left: 22%; right: 22%; bottom: 0; height: 13%; border: 1px solid rgba(255,255,255,0.16); background: none; }
   .pitch .form-label { position: absolute; font-size: 0.62rem; color: rgba(255,255,255,0.5); font-weight: 700; }
   .pl {
-    position: absolute; transform: translate(-50%, -50%); width: 54px; text-align: center;
+    position: absolute; transform: translate(-50%, -50%); width: clamp(44px, 15vw, 58px); text-align: center;
   }
   .pl img, .pl .ph {
-    width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: #21384c;
+    width: clamp(24px, 7.6vw, 32px); height: clamp(24px, 7.6vw, 32px); border-radius: 50%; object-fit: cover; background: #21384c;
     border: 2px solid rgba(255,255,255,0.22); display: block; margin: 0 auto;
   }
   .pl .num {
-    position: absolute; top: -2px; right: 6px; background: var(--accent); color: #fff;
-    font-size: 0.55rem; font-weight: 800; border-radius: 999px; padding: 0 4px; line-height: 13px;
+    position: absolute; top: -3px; right: 50%; margin-right: calc(clamp(24px, 7.6vw, 32px) / -2 + 2px); background: var(--accent); color: #fff;
+    font-size: clamp(0.48rem, 1.9vw, 0.55rem); font-weight: 800; border-radius: 999px; padding: 0 4px; line-height: 13px;
   }
-  .pl .nm { font-size: 0.55rem; margin-top: 2px; color: #dbe6f2; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pl .nm {
+    font-size: clamp(0.48rem, 2.1vw, 0.58rem); margin-top: 1px; color: #e6eef7; line-height: 1.1;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+    text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 2px rgba(0,0,0,.9);
+  }
   .bench { margin-top: 12px; }
   .bench h4 { font-size: 0.76rem; color: var(--muted); margin: 0 0 6px; font-weight: 700; }
   .bench ul { list-style: none; padding: 0; margin: 0 0 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
   .bench li { font-size: 0.74rem; color: #cbd8e6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bench li span { color: var(--muted); font-size: 0.68rem; }
   /* team sheet */
+  .player-head { display: flex; align-items: center; gap: 12px; padding: 4px 0 10px; }
+  .player-head .pphoto { width: 58px; height: 58px; border-radius: 50%; overflow: hidden; background: #21384c; flex: 0 0 auto; }
+  .player-head .pphoto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .player-head .pn { font-size: 1.02rem; font-weight: 800; }
+  .player-head .ps { font-size: 0.72rem; color: var(--muted); margin-top: 3px; }
+  .pstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 4px; }
+  .pstat { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 8px; text-align: center; }
+  .pstat b { display: block; font-size: 1.02rem; font-weight: 800; color: var(--text); }
+  .pstat span { display: block; font-size: 0.66rem; color: var(--muted); margin-top: 3px; }
+  .psec { margin-top: 14px; }
+  .psec h4 { font-size: 0.82rem; margin: 0 0 8px; color: var(--muted); font-weight: 800; }
+  .pm { display: flex; align-items: center; gap: 8px; background: var(--card-2); border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; font-size: 0.78rem; }
+  .pm .d { color: var(--muted); font-size: 0.66rem; min-width: 42px; }
+  .pm .t { font-weight: 700; }
+  .pm .s { margin-right: auto; font-weight: 800; color: var(--accent-2); }
   .team-head { display: flex; align-items: center; gap: 12px; padding: 4px 0 10px; }
   .team-head img { width: 54px; height: 54px; object-fit: contain; }
   .team-head .tn { font-size: 1.05rem; font-weight: 800; }
@@ -379,6 +398,22 @@
     <a class="rd-orig" id="rdOrig" target="_blank" rel="noopener">المصدر الأصلي ↗</a>
   </div>
   <div class="rd-body" id="rdBody"></div>
+</div>
+
+<div class="sheet-backdrop" id="playerBackdrop"></div>
+<div class="sheet" id="playerSheet" role="dialog" aria-modal="true" aria-label="صفحة اللاعب">
+  <div class="sheet-grip"></div>
+  <div class="sheet-head">
+    <button class="sheet-close" id="playerClose" aria-label="قفل">✕</button>
+    <div class="player-head">
+      <div class="pphoto" id="playerPhoto"></div>
+      <div class="pinfo">
+        <div class="pn" id="playerName"></div>
+        <div class="ps" id="playerSub"></div>
+      </div>
+    </div>
+  </div>
+  <div class="sheet-body" id="playerBody"></div>
 </div>
 
 <nav class="bottomnav">
@@ -1500,14 +1535,26 @@
     pitch.appendChild(fl1); pitch.appendChild(fl2);
 
     function place(members, isHome) {
-      members.filter(function (m) { return m.status === 1; }).forEach(function (m) {
+      var onPitch = members.filter(function (m) { return m.status === 1; });
+      var maxLine = 1;
+      onPitch.forEach(function (m) {
+        var l = (m.yardFormation || {}).line || 1;
+        if (l > maxLine) maxLine = l;
+      });
+      var span = 40;
+      var step = maxLine > 1 ? span / (maxLine - 1) : 0;
+      onPitch.forEach(function (m) {
         var info = byMember[m.id] || {};
         var yf = m.yardFormation || {};
         var line = yf.line || 1;
         var side = typeof yf.fieldSide === "number" ? yf.fieldSide : 50;
-        var y = isHome ? 94 - (line - 1) * 14 : 6 + (line - 1) * 14;
+        var y = isHome ? 94 - (line - 1) * step : 6 + (line - 1) * step;
         var x = isHome ? side : 100 - side;
         var p = el("div", "pl");
+        p.onclick = function (e) {
+          e.stopPropagation();
+          openPlayer(info.athleteId || m.id, info.shortName || info.name || "", isHome ? home.name : away.name);
+        };
         p.style.left = Math.max(6, Math.min(94, x)) + "%";
         p.style.top = Math.max(4, Math.min(96, y)) + "%";
         if (info.jerseyNumStr) p.appendChild(el("span", "num", info.jerseyNumStr));
@@ -1542,6 +1589,112 @@
 
   /* ---------- team page ---------- */
   var teamState = { open: false, cache: {} };
+
+  /* ---------- player page ---------- */
+  var playerState = { open: false, cache: {} };
+
+  function openPlayer(athleteId, fallbackName, teamName) {
+    if (!athleteId) return;
+    playerState.team = teamName || "";
+    var sheet = $("playerSheet");
+    $("playerName").textContent = fallbackName || "";
+    $("playerSub").textContent = "";
+    $("playerPhoto").innerHTML = "";
+    $("playerBody").innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+    sheet.classList.add("show");
+    $("playerBackdrop").classList.add("show");
+    document.body.style.overflow = "hidden";
+    playerState.open = true;
+    playerState.current = athleteId;
+
+    if (playerState.cache[athleteId]) { renderPlayer(playerState.cache[athleteId]); return; }
+    var url = API + "athletes/?" + Q + "&athletes=" + athleteId + "&fullDetails=true";
+    getJSON(url).then(function (d) {
+      var a = (d.athletes || [])[0];
+      if (!a) throw new Error("no athlete");
+      playerState.cache[athleteId] = a;
+      if (playerState.open && playerState.current === athleteId) renderPlayer(a);
+    }).catch(function () {
+      if (!playerState.open) return;
+      $("playerBody").innerHTML = "";
+      $("playerBody").appendChild(el("div", "sheet-msg", "مش عارف أجيب بيانات اللاعب دلوقتي."));
+    });
+  }
+
+  function closePlayer() {
+    $("playerSheet").classList.remove("show");
+    $("playerBackdrop").classList.remove("show");
+    document.body.style.overflow = "";
+    playerState.open = false;
+  }
+
+  function renderPlayer(a) {
+    var photo = $("playerPhoto");
+    photo.innerHTML = "";
+    photo.appendChild(imgAthlete(a.id, a.imageVersion));
+    $("playerName").textContent = a.name || "";
+    var bits = [];
+    if (a.jerseyNumStr) bits.push("#" + a.jerseyNumStr);
+    if (a.position && a.position.name) bits.push(a.position.name);
+    if (playerState.team) bits.push(playerState.team);
+    if (a.age) bits.push(a.age + " سنة");
+    if (a.nationalityName) bits.push(a.nationalityName);
+    $("playerSub").textContent = bits.join(" · ");
+
+    var body = $("playerBody");
+    body.innerHTML = "";
+
+    var comp = (a.highlightStats || [])[0] || null;
+    if (comp) {
+      var head = el("div", "psec");
+      var h4 = el("h4", null, (comp.name || "") + " · الموسم الحالي");
+      body.appendChild(h4);
+      var stats = (comp.stats || []).slice().sort(function (x, y) { return (x.order || 0) - (y.order || 0); });
+      var main = stats.filter(function (st) { return (st.order || 99) <= 6; });
+      var grid = el("div", "pstats");
+      main.forEach(function (st) {
+        var box = el("div", "pstat");
+        box.appendChild(el("b", null, String(st.value)));
+        box.appendChild(el("span", null, st.name || ""));
+        grid.appendChild(box);
+      });
+      if (grid.children.length) body.appendChild(grid);
+      var extra = stats.filter(function (st) { return (st.order || 99) > 6; });
+      if (extra.length) {
+        var sec = el("div", "psec");
+        sec.appendChild(el("h4", null, "أرقام تفصيلية"));
+        var g2 = el("div", "pstats");
+        extra.forEach(function (st) {
+          var box = el("div", "pstat");
+          box.appendChild(el("b", null, String(st.value)));
+          box.appendChild(el("span", null, st.name || ""));
+          g2.appendChild(box);
+        });
+        sec.appendChild(g2);
+        body.appendChild(sec);
+      }
+    }
+
+    var games = ((a.lastMatches || {}).games || []).map(function (x) { return x.game || x; }).filter(Boolean);
+    if (games.length) {
+      var sec2 = el("div", "psec");
+      sec2.appendChild(el("h4", null, "ماتشات الموسم"));
+      games.slice(0, 10).forEach(function (g) {
+        var home = g.homeCompetitor || {}, away = g.awayCompetitor || {};
+        var row = el("div", "pm");
+        row.appendChild(el("span", "d", shortDate(g.startTime)));
+        row.appendChild(el("span", "t", (home.name || "") + " × " + (away.name || "")));
+        var hs = home.score, as = away.score;
+        row.appendChild(el("span", "s", (hs == null || as == null) ? "-" : fmt(hs) + "-" + fmt(as)));
+        sec2.appendChild(row);
+      });
+      body.appendChild(sec2);
+    }
+
+    if (!comp && !games.length) {
+      body.appendChild(el("div", "sheet-msg", "مفيش إحصائيات متاحة للاعب دا دلوقتي."));
+    }
+  }
 
   function openTeam(id, fallbackName) {
     $("teamName").textContent = fallbackName || "";
@@ -1674,6 +1827,7 @@
       block.appendChild(el("h4", null, p.title || p.name || "لاعبين"));
       groups[pid].forEach(function (a) {
         var row = el("div", "player-row");
+        row.onclick = function () { openPlayer(a.id, a.name || "", t.name || ""); };
         row.appendChild(imgAthlete(a.id, a.imageVersion));
         var info = el("div");
         info.appendChild(el("div", "pn", a.name || ""));
@@ -1713,6 +1867,8 @@
   window.addEventListener("popstate", function () { closeReader(true); });
   $("teamClose").onclick = closeTeam;
   $("teamBackdrop").onclick = closeTeam;
+  $("playerBackdrop").onclick = closePlayer;
+  $("playerClose").onclick = closePlayer;
   $("sheetBackdrop").onclick = closeSheet;
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
