@@ -1476,10 +1476,10 @@
     document.body.style.overflow = "hidden";
     sheetState.open = true;
     sheetState.game = g;
+    $("tabLineup").classList.add("hidden");
     loadMatchInfo(g);
     setSheetView("stats");
     loadStats(g.id, home.id, away.id);
-    $("tabLineup").classList.add("hidden");
     var isLive = statusOf(g) === "live";
     $("tabLive").textContent = isLive ? "مباشر" : "الأهداف";
     $("tabLive").classList.remove("hidden");
