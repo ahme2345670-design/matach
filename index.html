@@ -590,14 +590,17 @@
       p.then(function (d) {
         if (state.filter !== "important") return;
         var gg = (d && d.game) || {};
+        var tv = tvFor(g.id) || {};
         var venue = ((gg.venue || {}).name || "").trim();
         var chans = (gg.tvNetworks || []).map(function (t) { return (t.name || "").trim(); }).filter(Boolean);
-        if (!venue && !chans.length) return;
+        if (!chans.length && tv.channel) chans = [tv.channel];
+        if (!venue && !chans.length && !tv.commentator) return;
         var card = list.querySelector('[data-gid="' + g.id + '"]');
         if (!card || card.querySelector(".g-meta")) return;
         var row = el("div", "g-meta");
         if (venue) row.appendChild(el("span", null, "🏟 " + venue));
         if (chans.length) row.appendChild(el("span", null, "📺 " + chans.join(" · ")));
+        if (tv.commentator) row.appendChild(el("span", null, "🎙 " + tv.commentator));
         card.appendChild(row);
       }).catch(function () { });
     });
@@ -811,6 +814,47 @@
     box.appendChild(card);
   }
 
+  /* ---------- extras (tv + article text, built by a scheduled job) ---------- */
+  var EXTRA = { tv: null, articles: null, loadingArticles: false, waiters: [] };
+
+  function loadTv() {
+    var url = "data/tv.json?h=" + Math.floor(Date.now() / 1800000);
+    fetch(url, { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.json();
+    }).then(function (d) { EXTRA.tv = d; }).catch(function () { });
+  }
+
+  function tvFor(gameId) {
+    if (!EXTRA.tv || !EXTRA.tv.matches) return null;
+    return EXTRA.tv.matches[String(gameId)] || null;
+  }
+
+  function loadArticles(cb) {
+    if (EXTRA.articles) { cb(EXTRA.articles); return; }
+    EXTRA.waiters.push(cb);
+    if (EXTRA.loadingArticles) return;
+    EXTRA.loadingArticles = true;
+    var url = "data/articles.json?h=" + Math.floor(Date.now() / 1800000);
+    fetch(url, { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.json();
+    }).then(function (d) {
+      EXTRA.articles = d.articles || {};
+    }).catch(function () {
+      EXTRA.articles = {};
+    }).then(function () {
+      EXTRA.loadingArticles = false;
+      var w = EXTRA.waiters.slice();
+      EXTRA.waiters = [];
+      w.forEach(function (f) { try { f(EXTRA.articles); } catch (e) { } });
+    });
+  }
+
+  function articleFor(slug, cb) {
+    loadArticles(function (all) { cb(all[slug] || ""); });
+  }
+
   /* ---------- news ---------- */
   function newsFromScores() {
     var comps = ["", "7", "11", "17", "25", "35", "552", "649"];
@@ -862,6 +906,7 @@
       state.news = items;
       state.newsAt = Date.now();
       renderNews(items);
+      loadArticles(function () { });
     }).catch(function () {
       box.innerHTML = "";
       box.appendChild(el("div", "state", "الأخبار مش راضية تيجي دلوقتي، جرب بعد شوية."));
@@ -1042,6 +1087,13 @@
     var art = el("div", "rd-art");
     art.innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
     body.appendChild(art);
+    var settled = false;
+    setTimeout(function () {
+      if (settled || !readerState.open) return;
+      if (!art.querySelector(".skel")) return;
+      settled = true;
+      fallback();
+    }, 6000);
     r.classList.remove("hidden");
     r.scrollTop = 0;
     document.body.style.overflow = "hidden";
@@ -1051,15 +1103,29 @@
     var full = articleHtml(n);
     if (full) { art.innerHTML = full; return; }
     if (n._src === "365") {
+      var slug = articleSlug(n.url || "");
+      if (slug) {
+        articleFor(slug, function (html) {
+          if (!readerState.open || orig.href !== n.url) return;
+          var clean = html ? articleHtml({ _html: html }) : "";
+          if (clean) { art.innerHTML = clean; return; }
+          proxyThenFallback();
+        });
+        return;
+      }
+      proxyThenFallback();
+      return;
+    }
+    fallback();
+
+    function proxyThenFallback() {
       fetch365Body(n).then(function (raw) {
         var html = articleHtml({ _html: raw });
         if (!html) throw new Error("thin");
         readerState.cache[n.url] = html;
         if (readerState.open && orig.href === n.url) art.innerHTML = html;
       }).catch(function () { fallback(); });
-      return;
     }
-    fallback();
 
     function fallback() {
       if (!readerState.open || orig.href !== n.url) return;
@@ -1377,11 +1443,14 @@
       c.appendChild(el("b", null, val));
       box.appendChild(c);
     }
+    var tv = tvFor(g.id) || {};
     var venue = ((g.venue || {}).name || "").trim();
     var chans = (g.tvNetworks || []).map(function (t) { return (t.name || "").trim(); }).filter(Boolean);
+    if (!chans.length && tv.channel) chans = [tv.channel];
     var ref = ((g.officials || [])[0] || {}).name || "";
     if (venue) chip("الملعب", venue);
     if (chans.length) chip("القناة الناقلة", chans.join(" · "));
+    if (tv.commentator) chip("المعلق", tv.commentator);
     if (ref) chip("الحكم", ref);
   }
 
@@ -1639,6 +1708,7 @@
   $("tabStats").onclick = function () { setSheetView("stats"); };
   $("tabLineup").onclick = function () { setSheetView("lineup"); };
   $("tabLive").onclick = function () { setSheetView("live"); };
+  loadTv();
   $("rdBack").onclick = function () { closeReader(false); };
   window.addEventListener("popstate", function () { closeReader(true); });
   $("teamClose").onclick = closeTeam;
