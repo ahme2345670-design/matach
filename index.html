@@ -146,6 +146,48 @@
   .bottomnav button i { font-size: 1.05rem; font-style: normal; display: grid; }
   .bottomnav button svg { width: 21px; height: 21px; }
   .bottomnav button.active { color: var(--accent-2); }
+  /* match detail sheet */
+  .sheet-backdrop {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.62);
+    z-index: 60; opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+  }
+  .sheet-backdrop.show { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 61;
+    background: var(--card); border-top: 1px solid var(--border);
+    border-radius: 18px 18px 0 0; max-height: 88vh;
+    display: flex; flex-direction: column;
+    transform: translateY(102%); transition: transform 0.24s ease;
+  }
+  .sheet.show { transform: none; }
+  .sheet-grip { width: 44px; height: 4px; border-radius: 999px; background: #2c3d52; margin: 8px auto 4px; }
+  .sheet-head { padding: 4px 14px 12px; border-bottom: 1px solid var(--border); }
+  .sheet-close {
+    position: absolute; left: 12px; top: 10px; width: 30px; height: 30px;
+    border-radius: 50%; border: 1px solid var(--border); background: var(--card-2);
+    color: var(--text); font-size: 0.95rem; line-height: 1; cursor: pointer;
+  }
+  .sheet-comp { font-size: 0.72rem; color: var(--muted); text-align: center; margin-bottom: 6px; }
+  .sheet-score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; text-align: center; }
+  .sheet-score .t { font-weight: 800; font-size: 0.92rem; }
+  .sheet-score .sc { font-size: 1.35rem; font-weight: 800; letter-spacing: 1px; display: flex; align-items: center; justify-content: center; gap: 5px; }
+  .sheet-score .sc .dash { color: var(--muted); font-weight: 600; font-size: 1rem; }
+  .sheet-score .st { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+  .sheet-body { overflow-y: auto; padding: 6px 14px 24px; -webkit-overflow-scrolling: touch; }
+  .stat-cat { font-size: 0.75rem; color: var(--muted); font-weight: 700; margin: 14px 0 6px; }
+  .stat-row { margin-bottom: 11px; }
+  .stat-top { display: flex; align-items: center; justify-content: space-between; font-size: 0.8rem; margin-bottom: 4px; }
+  .stat-top .sn { color: var(--muted); font-size: 0.76rem; text-align: center; flex: 1; padding: 0 6px; }
+  .stat-top .sv { font-weight: 800; min-width: 46px; }
+  .stat-top .sv.home { text-align: right; }
+  .stat-top .sv.away { text-align: left; }
+  .stat-bar { display: flex; height: 6px; border-radius: 999px; overflow: hidden; background: var(--card-2); }
+  .stat-bar i { display: block; height: 100%; }
+  .stat-bar .b-home { background: var(--accent-2); }
+  .stat-bar .b-away { background: #46607d; }
+  .sheet-msg { text-align: center; color: var(--muted); font-size: 0.86rem; padding: 26px 10px; }
+  .sheet-msg button { margin-top: 12px; background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 8px 16px; font-weight: 700; cursor: pointer; }
+
   .hidden { display: none; }
 </style>
 </head>
@@ -179,6 +221,21 @@
     <div id="newsList"></div>
   </section>
 </main>
+
+<div class="sheet-backdrop" id="sheetBackdrop"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="إحصائيات الماتش">
+  <div class="sheet-grip"></div>
+  <div class="sheet-head">
+    <button class="sheet-close" id="sheetClose" aria-label="قفل">✕</button>
+    <div class="sheet-comp" id="sheetComp"></div>
+    <div class="sheet-score">
+      <div><div class="t" id="sheetHome"></div></div>
+      <div><div class="sc" id="sheetScore">-</div><div class="st" id="sheetStatus"></div></div>
+      <div><div class="t" id="sheetAway"></div></div>
+    </div>
+  </div>
+  <div class="sheet-body" id="sheetBody"></div>
+</div>
 
 <nav class="bottomnav">
   <button data-tab="matches" class="active"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.6l3 2.2-1.1 3.5h-3.8L9 9.8z" fill="currentColor" stroke="none"/><path d="M12 3.5v4.1M4.2 10.2l4.8-.4M19.8 10.2l-4.8-.4M7 19.6l2.1-4.3M17 19.6l-2.1-4.3"/></svg></i>الماتشات</button>
@@ -463,6 +520,9 @@
         teams.appendChild(sc);
         teams.appendChild(aEl);
         card.appendChild(teams);
+        card.setAttribute("role", "button");
+        card.setAttribute("tabindex", "0");
+        card.onclick = function () { openSheet(g, c.name || ""); };
         wrap.appendChild(card);
       });
       list.appendChild(wrap);
@@ -641,6 +701,137 @@
     });
   }
 
+  /* ---------- match detail sheet ---------- */
+  var sheetState = { open: false, gameId: null, cache: {} };
+
+  function openSheet(g, compName) {
+    var home = g.homeCompetitor || {}, away = g.awayCompetitor || {};
+    sheetState.gameId = g.id;
+    $("sheetComp").textContent = compName || g.competitionDisplayName || "";
+    $("sheetHome").textContent = home.name || "—";
+    $("sheetAway").textContent = away.name || "—";
+    var hs = home.score, as = away.score;
+    if (hs != null && Number(hs) < 0) hs = null;
+    if (as != null && Number(as) < 0) as = null;
+    var st = statusOf(g);
+    var scEl = $("sheetScore");
+    scEl.innerHTML = "";
+    if (hs == null || as == null) { scEl.textContent = "VS"; }
+    else {
+      scEl.appendChild(el("span", null, fmt(hs)));
+      scEl.appendChild(el("span", "dash", "-"));
+      scEl.appendChild(el("span", null, fmt(as)));
+    }
+    $("sheetStatus").textContent = st === "live"
+      ? ("مباشر" + (g.gameTime ? " " + Math.floor(g.gameTime) + "′" : "") + (g.statusText ? " · " + g.statusText : ""))
+      : st === "ended" ? "انتهت" : st === "off" ? (g.statusText || "مؤجلة") : hhmm(g.startTime);
+    $("sheetBody").innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+    $("sheet").classList.add("show");
+    $("sheetBackdrop").classList.add("show");
+    document.body.style.overflow = "hidden";
+    sheetState.open = true;
+    loadStats(g.id, home.id, away.id);
+  }
+
+  function closeSheet() {
+    $("sheet").classList.remove("show");
+    $("sheetBackdrop").classList.remove("show");
+    document.body.style.overflow = "";
+    sheetState.open = false;
+  }
+
+  function loadStats(gameId, homeId, awayId) {
+    if (sheetState.cache[gameId]) { renderStats(sheetState.cache[gameId], homeId, awayId); return; }
+    var url = API + "game/stats/?" + Q + "&games=" + gameId;
+    getJSON(url).then(function (d) {
+      sheetState.cache[gameId] = d;
+      renderStats(d, homeId, awayId);
+    }).catch(function () {
+      if (sheetState.gameId !== gameId) return;
+      $("sheetBody").innerHTML = "";
+      var m = el("div", "sheet-msg", "مش عارف أجيب الإحصائيات دلوقتي.");
+      var b = el("button", null, "جرب تاني");
+      b.onclick = function () { loadStats(gameId, homeId, awayId); };
+      m.appendChild(document.createElement("br"));
+      m.appendChild(b);
+      $("sheetBody").appendChild(m);
+    });
+  }
+
+  function renderStats(d, homeId, awayId) {
+    var stats = (d && d.statistics) || [];
+    var body = $("sheetBody");
+    body.innerHTML = "";
+    if (!stats.length) {
+      body.appendChild(el("div", "sheet-msg", "مفيش إحصائيات للماتش دا"));
+      return;
+    }
+    var pairs = {}, order = [];
+    stats.forEach(function (x) {
+      if (!x || !x.name) return;
+      var key = x.id + "|" + (x.categoryName || "") + "|" + x.name;
+      if (!pairs[key]) {
+        pairs[key] = { name: x.name, cat: x.categoryName || "", catOrder: x.categoryOrder == null ? -1 : x.categoryOrder, order: x.order == null ? 99 : x.order, home: null, away: null };
+        order.push(key);
+      }
+      var p = pairs[key];
+      var val = { v: x.value, pct: typeof x.valuePercentage === "number" ? x.valuePercentage : null };
+      if (x.competitorId === homeId) p.home = val;
+      else if (x.competitorId === awayId) p.away = val;
+      else if (!p.home) p.home = val;
+      else p.away = val;
+    });
+
+    var rows = order.map(function (k) { return pairs[k]; }).filter(function (r) {
+      return r.home || r.away;
+    });
+    if (!rows.length) {
+      body.appendChild(el("div", "sheet-msg", "مفيش إحصائيات للماتش دا"));
+      return;
+    }
+
+    var groups = {};
+    rows.forEach(function (r) {
+      var gk = r.cat || "__main";
+      (groups[gk] = groups[gk] || []).push(r);
+    });
+    var gk = Object.keys(groups).sort(function (a, b) {
+      var A = groups[a][0], B = groups[b][0];
+      if (a === "__main") return -1;
+      if (b === "__main") return 1;
+      return A.catOrder - B.catOrder;
+    });
+
+    gk.forEach(function (k) {
+      var g = groups[k].sort(function (a, b) { return a.order - b.order; });
+      var head = el("div", "stat-cat", k === "__main" ? "أرقام الماتش" : k);
+      body.appendChild(head);
+      g.forEach(function (r) {
+        var hp = r.home && r.home.pct, ap = r.away && r.away.pct;
+        var hShare = 0.5, aShare = 0.5;
+        if (typeof hp === "number" && typeof ap === "number" && (hp + ap) > 0) {
+          hShare = hp / (hp + ap); aShare = ap / (hp + ap);
+        } else {
+          var hn = parseFloat(String(r.home ? r.home.v : "").replace(/[^0-9.]/g, ""));
+          var an = parseFloat(String(r.away ? r.away.v : "").replace(/[^0-9.]/g, ""));
+          if (isFinite(hn) && isFinite(an) && (hn + an) > 0) { hShare = hn / (hn + an); aShare = an / (hn + an); }
+        }
+        var row = el("div", "stat-row");
+        var top = el("div", "stat-top");
+        top.appendChild(el("span", "sv home", r.home ? String(r.home.v) : "-"));
+        top.appendChild(el("span", "sn", r.name));
+        top.appendChild(el("span", "sv away", r.away ? String(r.away.v) : "-"));
+        row.appendChild(top);
+        var bar = el("div", "stat-bar");
+        var bh = el("i", "b-home"); bh.style.width = (hShare * 100).toFixed(1) + "%";
+        var ba = el("i", "b-away"); ba.style.width = (aShare * 100).toFixed(1) + "%";
+        bar.appendChild(bh); bar.appendChild(ba);
+        row.appendChild(bar);
+        body.appendChild(row);
+      });
+    });
+  }
+
   /* ---------- tabs ---------- */
   function setTab(tab) {
     state.tab = tab;
@@ -658,6 +849,11 @@
   /* ---------- wiring ---------- */
   Array.prototype.forEach.call(document.querySelectorAll(".bottomnav button"), function (b) {
     b.onclick = function () { setTab(b.getAttribute("data-tab")); };
+  });
+  $("sheetClose").onclick = closeSheet;
+  $("sheetBackdrop").onclick = closeSheet;
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && sheetState.open) closeSheet();
   });
   $("prevDay").onclick = function () { state.dayOffset -= 1; loadMatches(true); };
   $("nextDay").onclick = function () { state.dayOffset += 1; loadMatches(true); };
