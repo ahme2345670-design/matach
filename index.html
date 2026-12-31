@@ -283,6 +283,9 @@
   .tg-sc .dash { color: var(--muted); font-weight: 600; }
   .tg-sc.soon { color: var(--accent-2); font-weight: 700; }
   .tg-sc.live { color: #fca5a5; }
+  .sheet-info { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 8px 0 2px; }
+  .sheet-info .chip { font-size: 0.68rem; color: var(--muted); background: var(--card-2); border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; }
+  .sheet-info .chip b { color: #dbe6f2; font-weight: 800; margin-right: 4px; }
   .livehead { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; font-weight: 800; color: #fca5a5; margin: 4px 0 10px; }
   .livehead i { width: 8px; height: 8px; border-radius: 50%; background: var(--live); animation: pulse 1.2s infinite; }
   .livehead span.min { color: var(--text); }
@@ -336,6 +339,7 @@
   <div class="sheet-head">
     <button class="sheet-close" id="sheetClose" aria-label="قفل">✕</button>
     <div class="sheet-comp" id="sheetComp"></div>
+    <div class="sheet-info" id="sheetInfo"></div>
     <div class="sheet-score">
       <div><div class="t" id="sheetHome"></div></div>
       <div><div class="sc" id="sheetScore">-</div><div class="st" id="sheetStatus"></div></div>
@@ -1082,6 +1086,7 @@
     document.body.style.overflow = "hidden";
     sheetState.open = true;
     sheetState.game = g;
+    loadMatchInfo(g);
     setSheetView("stats");
     loadStats(g.id, home.id, away.id);
     var isLive = statusOf(g) === "live";
@@ -1316,6 +1321,38 @@
   }
   function imgTeam(id, version) {
     return "https://imagecache.365scores.com/image/upload/f_png,w_64,h_64,c_limit,q_auto:eco,dpr_2,d_Competitors:default1.png/v" + (version || 1) + "/Competitors/" + id;
+  }
+
+  function loadMatchInfo(g) {
+    var box = $("sheetInfo");
+    if (!box) return;
+    box.innerHTML = "";
+    if (sheetState.lineupCache[g.id]) { renderMatchInfo(sheetState.lineupCache[g.id]); return; }
+    var homeId = (g.homeCompetitor || {}).id, awayId = (g.awayCompetitor || {}).id;
+    var url = API + "game/?" + Q + "&gameId=" + g.id + "&matchupId=" + homeId + "-" + awayId + "-" + g.competitionId;
+    getJSON(url).then(function (d) {
+      if (!sheetState.lineupCache[g.id]) sheetState.lineupCache[g.id] = d;
+      if (sheetState.open && sheetState.gameId === g.id) renderMatchInfo(d);
+    }).catch(function () { });
+  }
+
+  function renderMatchInfo(d) {
+    var box = $("sheetInfo");
+    if (!box) return;
+    var g = (d && d.game) || {};
+    box.innerHTML = "";
+    function chip(label, val) {
+      var c = el("span", "chip");
+      c.appendChild(document.createTextNode(label + " "));
+      c.appendChild(el("b", null, val));
+      box.appendChild(c);
+    }
+    var venue = ((g.venue || {}).name || "").trim();
+    var chans = (g.tvNetworks || []).map(function (t) { return (t.name || "").trim(); }).filter(Boolean);
+    var ref = ((g.officials || [])[0] || {}).name || "";
+    if (venue) chip("الملعب", venue);
+    if (chans.length) chip("القناة الناقلة", chans.join(" · "));
+    if (ref) chip("الحكم", ref);
   }
 
   function loadLineups() {
