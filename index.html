@@ -790,7 +790,8 @@
           badge.textContent = hhmm(g.startTime);
         }
         top.appendChild(badge);
-        if (isFav(home.id) || isFav(away.id)) top.appendChild(el("span", "favmark", "★"));
+        var hc = g.homeCompetitor || {}, ac = g.awayCompetitor || {};
+        if (isFav(hc.id) || isFav(ac.id)) top.appendChild(el("span", "favmark", "★"));
         top.appendChild(el("span", null, st === "live" ? (g.statusText || "") : st === "soon" ? "" : hhmm(g.startTime)));
         card.appendChild(top);
 
