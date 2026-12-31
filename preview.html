@@ -685,7 +685,7 @@
       // a failed refetch must not wipe a list that is already on screen
       if (list.querySelector(".game")) { showOfflineNote(); return; }
       list.innerHTML = "";
-      var s = el("div", "state", "مفيش نت أو السيرفر مش راضي يرد. اتأكد من الاتصال وجرب تاني.");
+      var s = el("div", "state", "مفيش نت أو السيرفر مش راضي يرد. اتأكد من الاتصال.");
       var b = el("button", null, "جرب تاني");
       b.onclick = function () { loadMatches(true); };
       s.appendChild(document.createElement("br"));
@@ -896,7 +896,7 @@
       var cached = loadCache("standings", String(id));
       if (cached && cached.d) { renderStandings(cached.d); showOfflineNote(cached.t); return; }
       box.innerHTML = "";
-      var e = el("div", "state", "الترتيب مش راضي ييجي دلوقتي. جرب تاني.");
+      var e = el("div", "state", "الترتيب مش راضي ييجي دلوقتي.");
       var b = el("button", null, "جرب تاني");
       b.onclick = function () { loadStandings(id); };
       e.appendChild(document.createElement("br"));
@@ -1596,7 +1596,7 @@
     }).catch(function () {
       if (sheetState.gameId !== gameId) return;
       $("sheetBody").innerHTML = "";
-      var m = el("div", "sheet-msg", "الإحصائيات مش راضية تيجي. جرب تاني.");
+      var m = el("div", "sheet-msg", "الإحصائيات مش راضية تيجي.");
       var b = el("button", null, "جرب تاني");
       b.onclick = function () { loadStats(gameId, homeId, awayId); };
       m.appendChild(document.createElement("br"));
@@ -2226,6 +2226,22 @@
     toggleRow("إشعارات الأهداف", "لما فريق من فرقك يسجل", "goals");
     toggleRow("إشعار بداية الماتش", "لما ماتش فريقك يبدأ", "kickoff");
 
+    var perm = "unsupported";
+    try {
+      if (window.FavBridge && window.FavBridge.notify) perm = "app";
+      else if (window.Notification) perm = Notification.permission;
+    } catch (e) { perm = "unsupported"; }
+    if (perm === "denied") {
+      var warn = el("div", "set-row");
+      var wl = el("div");
+      wl.appendChild(el("div", "lbl", "الإشعارات مقفولة من إعدادات الجهاز"));
+      wl.appendChild(el("div", "sub", "افتح إعدادات الموبايل واسمح بإشعارات «الماتش» عشان التنبيهات توصلك."));
+      warn.appendChild(wl);
+      body.appendChild(warn);
+    } else if (perm === "unsupported") {
+      body.appendChild(el("div", "set-note", "المتصفح ده مش بيدعم الإشعارات — هتشوف التنبيه جوه الصفحة بس."));
+    }
+
     body.appendChild(el("div", "set-note",
       "الإشعارات دي بتشتغل من جوه التطبيق: وهو مفتوح أو في الخلفية بيفحص النتايج كل دقيقة. "
       + "لو قفلت التطبيق خالص (سحبته من قائمة التشغيل) مفيش إشعارات هتوصلك، لأن ده محتاج سيرفر إشعارات مدفوع. "
@@ -2368,7 +2384,7 @@
     }).catch(function () {
       if (!playerState.open) return;
       $("playerBody").innerHTML = "";
-      $("playerBody").appendChild(el("div", "sheet-msg", "بيانات اللاعب مش راضية تيجي. جرب تاني."));
+      $("playerBody").appendChild(el("div", "sheet-msg", "بيانات اللاعب مش راضية تيجي."));
     });
   }
 
@@ -2474,7 +2490,7 @@
         renderTeam(data);
       }).catch(function () {
         $("teamBody").innerHTML = "";
-        $("teamBody").appendChild(el("div", "sheet-msg", "بيانات الفريق مش راضية تيجي. جرب تاني."));
+        $("teamBody").appendChild(el("div", "sheet-msg", "بيانات الفريق مش راضية تيجي."));
       });
   }
 
