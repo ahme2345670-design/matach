@@ -411,7 +411,7 @@
   <div class="rd-bar">
     <button class="rd-back" id="rdBack" aria-label="رجوع">→</button>
     <span class="rd-src" id="rdSrc"></span>
-    <a class="rd-orig" id="rdOrig" target="_blank" rel="noopener">المصدر الأصلي ↗</a>
+    <a class="rd-orig" id="rdOrig" target="_blank" rel="noopener">افتح المقال الأصلي ↗</a>
   </div>
   <div class="rd-body" id="rdBody"></div>
 </div>
@@ -619,7 +619,7 @@
       $("stamp").textContent = "آخر تحديث " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Africa/Cairo" });
     }).catch(function (err) {
       list.innerHTML = "";
-      var s = el("div", "state", "مش عارف أجيب الماتشات دلوقتي. اتأكد من النت وجرب تاني.");
+      var s = el("div", "state", "");
       var b = el("button", null, "جرب تاني");
       b.onclick = function () { loadMatches(true); };
       s.appendChild(document.createElement("br"));
@@ -813,7 +813,7 @@
       renderStandings(s);
     }).catch(function () {
       box.innerHTML = "";
-      var e = el("div", "state", "الترتيب مش متاح للدوري ده دلوقتي.");
+      var e = el("div", "state", "");
       var b = el("button", null, "جرب تاني");
       b.onclick = function () { loadStandings(id); };
       e.appendChild(document.createElement("br"));
@@ -983,7 +983,7 @@
         a.appendChild(img);
       }
       a.appendChild(el("b", null, n.title));
-      var meta = (n._src === "365" ? "365" : n._src) + " · " + ago(n.publishDate);
+      var meta = ago(n.publishDate);
       a.appendChild(el("small", null, meta));
       box.appendChild(a);
     });
@@ -1123,7 +1123,8 @@
     var token = (readerState.token = (readerState.token || 0) + 1);
     function live() { return readerState.open && readerState.token === token; }
     var r = $("reader");
-    $("rdSrc").textContent = (n._src === "365" ? "365Scores" : (n._src || ""));
+    $("rdSrc").textContent = "";
+    $("rdSrc").style.display = "none";
     var orig = $("rdOrig");
     orig.href = n.url || "#";
     orig.style.display = n.url ? "" : "none";
@@ -1136,7 +1137,7 @@
       body.appendChild(im);
     }
     body.appendChild(el("div", "rd-title", n.title || ""));
-    body.appendChild(el("div", "rd-meta", (n._src === "365" ? "365Scores" : (n._src || "")) + " · " + ago(n.publishDate)));
+    body.appendChild(el("div", "rd-meta", ago(n.publishDate)));
     var art = el("div", "rd-art");
     body.appendChild(art);
     r.classList.remove("hidden");
@@ -1182,11 +1183,8 @@
       if (!live()) return;
       art.innerHTML = "";
       if (n._desc) art.appendChild(el("p", null, n._desc));
-      art.appendChild(el("p", "rd-fail", n.url
-        ? "نص المقال مش متاح جوه التطبيق للحظة دي."
-        : "مفيش تفاصيل إضافية للمقال ده."));
       if (n.url) {
-        var btn = el("a", "rd-cta", "افتح المقال على المصدر");
+        var btn = el("a", "rd-cta", "افتح المقال الأصلي");
         btn.href = n.url;
         btn.target = "_blank";
         btn.rel = "noopener";
@@ -1268,7 +1266,7 @@
     }).catch(function () {
       if (sheetState.gameId !== gameId) return;
       $("sheetBody").innerHTML = "";
-      var m = el("div", "sheet-msg", "مش عارف أجيب الإحصائيات دلوقتي.");
+      var m = el("div", "sheet-msg", "");
       var b = el("button", null, "جرب تاني");
       b.onclick = function () { loadStats(gameId, homeId, awayId); };
       m.appendChild(document.createElement("br"));
@@ -1458,7 +1456,6 @@
     if (!goals.length) return null;
     var box = el("div", "goals");
     box.appendChild(el("div", "gt", "ملخص الأهداف"));
-    var missingAssist = false;
     goals.forEach(function (e) {
       var info = eventInfo(e);
       var awaySide = !!(away && away.id != null && e.competitorId === away.id);
@@ -1468,15 +1465,11 @@
       var scorer = evName(byId, e.playerId) || "لاعب مش معروف";
       txt.appendChild(el("div", "gname", scorer));
       var parts = goalParts(e, byId, info);
-      if (info.kind === "goal" && !(e.extraPlayers || []).length) missingAssist = true;
       if (parts.length) txt.appendChild(mkSub(parts, "gsub"));
       row.appendChild(txt);
       row.appendChild(el("span", "tm", awaySide ? (away.name || "") : (home.name || "")));
       box.appendChild(row);
     });
-    if (missingAssist) {
-      box.appendChild(el("div", "gnote", "بعض الأهداف المصدر مش ناشر مين عملها صناعة."));
-    }
     return box;
   }
 
@@ -1504,11 +1497,11 @@
     body.appendChild(head);
 
     if (!evs.length) {
-      body.appendChild(el("div", "sheet-msg", ended
-        ? "المصدر مش ناشر تفاصيل الأهداف للماتش دا."
-        : "لسه مفيش أحداث في الماتش."));
+      $("tabLive").classList.add("hidden");
+      if (sheetState.view === "live") { setSheetView("stats"); }
       return;
     }
+    $("tabLive").classList.remove("hidden");
     var summary = renderGoals(evs, byId, home, away);
     if (summary) body.appendChild(summary);
     var list = el("div", "timeline");
@@ -1714,7 +1707,6 @@
     }).catch(function () {
       if (!playerState.open) return;
       $("playerBody").innerHTML = "";
-      $("playerBody").appendChild(el("div", "sheet-msg", "مش عارف أجيب بيانات اللاعب دلوقتي."));
     });
   }
 
@@ -1818,7 +1810,6 @@
         renderTeam(data);
       }).catch(function () {
         $("teamBody").innerHTML = "";
-        $("teamBody").appendChild(el("div", "sheet-msg", "مش عارف أجيب بيانات الفريق دلوقتي."));
       });
   }
 
