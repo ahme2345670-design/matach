@@ -2,6 +2,18 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8" />
+<script>
+/* once per visit: force a fresh copy of this page so a phone never runs a stale build */
+(function () {
+  try {
+    var href = location.href;
+    if (/[?&]t=\d{10,}/.test(href)) return;
+    var u = new URL(href);
+    u.searchParams.set("t", String(Date.now()));
+    location.replace(u.toString());
+  } catch (e) { /* never block the app on this */ }
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#0b1118" />
 <title>توقّعها ⚽ — نتايج لايف وإحصائيات</title>
