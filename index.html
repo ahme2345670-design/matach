@@ -243,6 +243,17 @@
   .player-row .pn { font-size: 0.84rem; font-weight: 700; }
   .player-row .pp { font-size: 0.68rem; color: var(--muted); }
   .team-name-btn { cursor: pointer; }
+  .dot { overflow: hidden; }
+  .dot img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .tg { border-bottom: 1px solid rgba(38,53,72,0.6); padding: 8px 2px; cursor: pointer; }
+  .tg-top { display: flex; justify-content: space-between; font-size: 0.68rem; color: var(--muted); margin-bottom: 4px; }
+  .tg-body { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+  .tg-team { font-size: 0.82rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tg-team.away { text-align: left; }
+  .tg-sc { background: var(--card-2); border-radius: 8px; padding: 2px 8px; font-size: 0.8rem; font-weight: 800; display: flex; gap: 4px; }
+  .tg-sc .dash { color: var(--muted); font-weight: 600; }
+  .tg-sc.soon { color: var(--accent-2); font-weight: 700; }
+  .tg-sc.live { color: #fca5a5; }
   .hidden { display: none; }
 </style>
 </head>
@@ -614,8 +625,24 @@
     var d = el("div", "dot");
     var color = team.color && /^#/.test(team.color) ? team.color : "#2f4a63";
     d.style.background = color;
-    d.textContent = (team.symbolicName || team.name || "?").slice(0, 3).toUpperCase();
-    d.style.fontSize = "0.55rem";
+    if (team.id) {
+      var im = el("img");
+      im.src = imgTeam(team.id, team.imageVersion);
+      im.alt = "";
+      im.loading = "lazy";
+      im.onerror = function () {
+        im.remove();
+        d.textContent = (team.symbolicName || team.name || "?").slice(0, 3).toUpperCase();
+        d.style.fontSize = "0.55rem";
+        d.style.color = "#08111a";
+        d.style.fontWeight = "800";
+        d.style.display = "grid";
+        d.style.placeItems = "center";
+      };
+      d.appendChild(im);
+    } else {
+      d.textContent = (team.symbolicName || team.name || "?").slice(0, 3).toUpperCase();
+    }
     return d;
   }
 
@@ -1036,9 +1063,14 @@
     if (teamState.cache[id]) { renderTeam(teamState.cache[id]); return; }
     var u1 = API + "competitors/?" + Q + "&competitors=" + id;
     var u2 = API + "squads/?" + Q + "&competitors=" + id;
-    Promise.all([getJSON(u1).catch(function () { return {}; }), getJSON(u2).catch(function () { return {}; })])
+    var u3 = API + "games/current/?" + Q + "&competitors=" + id + "&showOdds=false";
+    Promise.all([
+      getJSON(u1).catch(function () { return {}; }),
+      getJSON(u2).catch(function () { return {}; }),
+      getJSON(u3).catch(function () { return {}; })
+    ])
       .then(function (r) {
-        var data = { team: (r[0].competitors || [])[0] || null, squad: (r[1].squads || [])[0] || null, countries: r[0].countries || [] };
+        var data = { team: (r[0].competitors || [])[0] || null, squad: (r[1].squads || [])[0] || null, countries: r[0].countries || [], games: r[2].games || [] };
         teamState.cache[id] = data;
         renderTeam(data);
       }).catch(function () {
@@ -1052,6 +1084,53 @@
     $("teamBackdrop").classList.remove("show");
     document.body.style.overflow = "";
     teamState.open = false;
+  }
+
+  function shortDate(iso) {
+    try {
+      var d = new Date(iso);
+      return d.getDate() + " " + AR_MONTHS[d.getMonth()];
+    } catch (e) { return ""; }
+  }
+
+  function teamGamesBlock(games, teamId) {
+    var block = el("div", "pos-block");
+    block.appendChild(el("h4", null, "ماتشات الفريق"));
+    games.slice(0, 12).forEach(function (g) {
+      var st = statusOf(g);
+      var home = g.homeCompetitor || {}, away = g.awayCompetitor || {};
+      var row = el("div", "tg");
+      var top = el("div", "tg-top");
+      top.appendChild(el("span", null, shortDate(g.startTime)));
+      top.appendChild(el("span", null, g.competitionDisplayName || ""));
+      row.appendChild(top);
+
+      var body = el("div", "tg-body");
+      var h = el("span", "tg-team", home.name || "—");
+      var a = el("span", "tg-team away", away.name || "—");
+      var sc;
+      var hs = home.score, as = away.score;
+      if (hs != null && Number(hs) < 0) hs = null;
+      if (as != null && Number(as) < 0) as = null;
+      if (st === "live") {
+        sc = el("span", "tg-sc live");
+        sc.textContent = "مباشر";
+      } else if (st === "ended" && hs != null && as != null) {
+        sc = el("span", "tg-sc");
+        sc.appendChild(el("span", null, fmt(hs)));
+        sc.appendChild(el("span", "dash", "-"));
+        sc.appendChild(el("span", null, fmt(as)));
+      } else {
+        sc = el("span", "tg-sc soon", hhmm(g.startTime));
+      }
+      body.appendChild(h);
+      body.appendChild(sc);
+      body.appendChild(a);
+      row.appendChild(body);
+      row.onclick = function () { closeTeam(); openSheet(g, g.competitionDisplayName || ""); };
+      block.appendChild(row);
+    });
+    return block;
   }
 
   function renderTeam(data) {
@@ -1082,6 +1161,8 @@
       c.appendChild(cd);
       body.appendChild(c);
     }
+
+    if ((data.games || []).length) body.appendChild(teamGamesBlock(data.games, t.id));
 
     var players = athletes.filter(function (a) { return a !== coach && !(a.position && a.position.id === 0); });
     if (!players.length && !coach) {
