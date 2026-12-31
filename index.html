@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>توقّعها ⚽</title>
+  <style>
+    :root {
+      --bg: #0b1118;
+      --card: #131c27;
+      --card-2: #192534;
+      --text: #f3f6fa;
+      --muted: #93a3b8;
+      --accent: #16a34a;
+      --accent-2: #22c55e;
+      --border: #263548;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 86px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 17, 24, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { font-weight: 800; font-size: 1.15rem; }
+    .player-btn {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .container { max-width: 680px; margin: 0 auto; padding: 14px; }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tab {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent-2);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .match-top {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-bottom: 10px;
+    }
+    .teams {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+      text-align: center;
+    }
+    .team-name { font-weight: 700; font-size: 1rem; }
+    .score-box { display: flex; align-items: center; gap: 6px; }
+    .score-box button {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+    .score-val {
+      min-width: 28px;
+      text-align: center;
+      font-weight: 800;
+      font-size: 1.15rem;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-warn { background: var(--warn); color: #111; }
+    .stats {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 12px;
+      background: var(--card-2);
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: none;
+    }
+    .stats.show { display: block; }
+    .row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    input {
+      flex: 1;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td {
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      font-size: 0.9rem;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--accent-2);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 0.78rem;
+      margin-right: 6px;
+    }
+    .ad-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #0f1722;
+      border-top: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      z-index: 30;
+    }
+    .ad-bar.hidden { display: none; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      width: 100%;
+      max-width: 380px;
+      text-align: center;
+    }
+    .hidden-tab { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">توقّعها ⚽</div>
+    <button class="player-btn" id="editNameBtn">الاسم: <span id="playerNameLabel">لاعب</span></button>
+  </header>
+
+  <main class="container">
+    <div class="tabs">
+      <button class="tab active" data-tab="matches">الماتشات</button>
+      <button class="tab" data-tab="league">الدوري الخاص</button>
+      <button class="tab" data-tab="rules">القوانين</button>
+    </div>
+
+    <section id="tab-matches">
+      <div id="matchesList"></div>
+      <div class="actions">
+        <button class="btn btn-primary" id="savePredsBtn">حفظ التوقعات</button>
+        <button class="btn btn-warn" id="simulateBtn">محاكاة انتهاء الماتشات وحساب النقط</button>
+      </div>
+    </section>
+
+    <section id="tab-league" class="hidden-tab">
+      <div class="card">
+        <strong>دوري خاص مع صحابك</strong>
+        <div style="color:var(--muted);font-size:0.88rem;margin-top:4px;">
+          كود الدورى الحالي: <span class="badge" id="leagueCodeBadge">SHLLA7</span>
+          <button class="btn btn-secondary" id="copyCodeBtn" style="padding:5px 10px;margin-right:6px;">نسخ الكود</button>
+        </div>
+        <div class="row">
+          <input id="joinCodeInput" placeholder="اكتب كود دوري للانضمام (مثال: SHLLA7)" />
+          <button class="btn btn-primary" id="joinLeagueBtn">دخول</button>
+          <button class="btn btn-secondary" id="newLeagueBtn">دوري جديد</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <strong>جدول الترتيب</strong>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>اللاعب</th>
+              <th>النقط</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboardBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-rules" class="hidden-tab">
+      <div class="card">
+        <h3>نظام النقط</h3>
+        <p>• النتيجة بالظبط = <strong>3 نقط</strong></p>
+        <p>• الفايز أو التعادل صح = <strong>نقطة واحدة</strong></p>
+        <p>• توقع غلط = <strong>0 نقطة</strong></p>
+        <p>• اللعب ودي بدون رهان أو جوايز فلوس.</p>
+      </div>
+    </section>
+  </main>
+
+  <div class="ad-bar" id="adBar">
+    <span>إعلان تجريبي صغير — مساحة إعلانية</span>
+    <button class="btn btn-secondary" id="closeAdBtn" style="padding:4px 10px;">إخفاء</button>
+  </div>
+
+  <div class="modal-backdrop" id="rewardModal">
+    <div class="modal">
+      <h3>إعلان اختياري بمكافأة</h3>
+      <p id="rewardTimerText" style="color:var(--muted);">جاري فتح نسب توقعات الناس خلال 3 ثواني...</p>
+    </div>
+  </div>
+
+  <script type="module">
+    // استبدل بيانات Firebase دي ببيانات مشروعك لو عايز مزامنة سحابية حقيقية
+    const firebaseConfig = null;
+
+    const MATCHES = [
+      { id: "m1", league: "الدوري المصري", home: "الأهلي", away: "الزمالك", time: "اليوم 20:00", final: { home: 2, away: 1 } },
+      { id: "m2", league: "الدوري الإنجليزي", home: "ليفربول", away: "أرسنال", time: "اليوم 22:00", final: { home: 1, away: 1 } },
+      { id: "m3", league: "الدوري الإسباني", home: "برشلونة", away: "ريال مدريد", time: "غداً 22:00", final: { home: 3, away: 2 } },
+      { id: "m4", league: "دوري الأبطال", home: "بايرن ميونخ", away: "إنتر", time: "غداً 22:00", final: { home: 2, away: 0 } },
+      { id: "m5", league: "الدوري المصري", home: "بيراميدز", away: "المصري", time: "بعد غد 19:00", final: { home: 1, away: 0 } }
+    ];
+
+    const STORAGE_KEY = "tawaqaha_state_v1";
+
+    function defaultState() {
+      return {
+        playerName: "لاعب",
+        leagueCode: "SHLLA7",
+        predictions: {
+          m1: { home: 1, away: 0 },
+          m2: { home: 1, away: 1 },
+          m3: { home: 2, away: 1 },
+          m4: { home: 1, away: 0 },
+          m5: { home: 2, away: 1 }
+        },
+        unlockedStats: {},
+        points: 0,
+        members: [
+          { name: "كريم", points: 7 },
+          { name: "سارة", points: 5 },
+          { name: "عمر", points: 4 }
+        ]
+      };
+    }
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...defaultState(), ...JSON.parse(raw) } : defaultState();
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function outcome(h, a) {
+      if (h > a) return "H";
+      if (a > h) return "A";
+      return "D";
+    }
+
+    function calcPoints() {
+      let total = 0;
+      for (const m of MATCHES) {
+        const p = state.predictions[m.id] || { home: 0, away: 0 };
+        if (p.home === m.final.home && p.away === m.final.away) {
+          total += 3;
+        } else if (outcome(p.home, p.away) === outcome(m.final.home, m.final.away)) {
+          total += 1;
+        }
+      }
+      state.points = total;
+      saveState();
+      renderLeaderboard();
+    }
+
+    function renderMatches() {
+      const container = document.getElementById("matchesList");
+      container.innerHTML = "";
+      for (const m of MATCHES) {
+        const p = state.predictions[m.id] || { home: 0, away: 0 };
+        const unlocked = !!state.unlockedStats[m.id];
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div class="match-top">
+            <span>${m.league}</span>
+            <span>${m.time}</span>
+          </div>
+          <div class="teams">
+            <div class="team-name">${m.home}</div>
+            <div class="score-box">
+              <button data-id="${m.id}" data-side="home" data-delta="-1">-</button>
+              <span class="score-val" id="h-${m.id}">${p.home}</span>
+              <button data-id="${m.id}" data-side="home" data-delta="1">+</button>
+              <span style="color:var(--muted);">:</span>
+              <button data-id="${m.id}" data-side="away" data-delta="-1">-</button>
+              <span class="score-val" id="a-${m.id}">${p.away}</span>
+              <button data-id="${m.id}" data-side="away" data-delta="1">+</button>
+            </div>
+            <div class="team-name">${m.away}</div>
+          </div>
+          <div class="actions">
+            <button class="btn btn-secondary" data-reward="${m.id}">
+              ${unlocked ? "إخفاء نسب الناس" : "إعلان اختياري: شوف نسب الناس"}
+            </button>
+          </div>
+          <div class="stats ${unlocked ? "show" : ""}" id="stats-${m.id}">
+            فوز ${m.home}: <strong>54%</strong> | تعادل: <strong>21%</strong> | فوز ${m.away}: <strong>25%</strong>
+          </div>
+        `;
+        container.appendChild(card);
+      }
+
+      container.querySelectorAll("button[data-delta]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.id;
+          const side = btn.dataset.side;
+          const delta = Number(btn.dataset.delta);
+          state.predictions[id] = state.predictions[id] || { home: 0, away: 0 };
+          state.predictions[id][side] = Math.max(0, Math.min(15, state.predictions[id][side] + delta));
+          saveState();
+          renderMatches();
+        });
+      });
+
+      container.querySelectorAll("button[data-reward]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.reward;
+          if (state.unlockedStats[id]) {
+            delete state.unlockedStats[id];
+            saveState();
+            renderMatches();
+            return;
+          }
+          showRewardedAd(id);
+        });
+      });
+    }
+
+    function showRewardedAd(matchId) {
+      const modal = document.getElementById("rewardModal");
+      const text = document.getElementById("rewardTimerText");
+      let left = 3;
+      text.textContent = `جاري فتح نسب توقعات الناس خلال ${left} ثواني...`;
+      modal.classList.add("show");
+
+      const timer = setInterval(() => {
+        left -= 1;
+        if (left > 0) {
+          text.textContent = `جاري فتح نسب توقعات الناس خلال ${left} ثواني...`;
+        } else {
+          clearInterval(timer);
+          modal.classList.remove("show");
+          state.unlockedStats[matchId] = true;
+          saveState();
+          renderMatches();
+        }
+      }, 1000);
+    }
+
+    function renderLeaderboard() {
+      document.getElementById("playerNameLabel").textContent = state.playerName;
+      document.getElementById("leagueCodeBadge").textContent = state.leagueCode;
+
+      const combined = [
+        ...state.members.filter(x => x.name !== state.playerName),
+        { name: `${state.playerName} (أنت)`, points: state.points }
+      ].sort((a, b) => b.points - a.points);
+
+      const tbody = document.getElementById("leaderboardBody");
+      tbody.innerHTML = combined.map((row, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${row.name}</td>
+          <td><strong>${row.points}</strong></td>
+        </tr>
+      `).join("");
+    }
+
+    document.querySelectorAll(".tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        const target = tab.dataset.tab;
+        document.getElementById("tab-matches").classList.toggle("hidden-tab", target !== "matches");
+        document.getElementById("tab-league").classList.toggle("hidden-tab", target !== "league");
+        document.getElementById("tab-rules").classList.toggle("hidden-tab", target !== "rules");
+      });
+    });
+
+    document.getElementById("editNameBtn").addEventListener("click", () => {
+      const next = prompt("اكتب اسمك اللي هيظهر لصحابك:", state.playerName);
+      if (next && next.trim()) {
+        state.playerName = next.trim().slice(0, 20);
+        saveState();
+        renderLeaderboard();
+      }
+    });
+
+    document.getElementById("savePredsBtn").addEventListener("click", () => {
+      saveState();
+      alert("تم حفظ توقعاتك ✅");
+    });
+
+    document.getElementById("simulateBtn").addEventListener("click", () => {
+      calcPoints();
+      alert(`تم حساب النقط! مجموعك الآن: ${state.points} نقط`);
+    });
+
+    document.getElementById("copyCodeBtn").addEventListener("click", () => {
+      navigator.clipboard?.writeText(state.leagueCode);
+      alert(`تم نسخ كود الدوري: ${state.leagueCode}`);
+    });
+
+    document.getElementById("joinLeagueBtn").addEventListener("click", () => {
+      const code = document.getElementById("joinCodeInput").value.trim().toUpperCase();
+      if (!code) return;
+      state.leagueCode = code;
+      saveState();
+      renderLeaderboard();
+    });
+
+    document.getElementById("newLeagueBtn").addEventListener("click", () => {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "";
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      state.leagueCode = code;
+      saveState();
+      renderLeaderboard();
+    });
+
+    document.getElementById("closeAdBtn").addEventListener("click", () => {
+      document.getElementById("adBar").classList.add("hidden");
+    });
+
+    if (firebaseConfig) {
+      console.log("Firebase config detected — wire Firestore sync here if needed.");
+    }
+
+    renderMatches();
+    renderLeaderboard();
+  </script>
+</body>
+</html>
