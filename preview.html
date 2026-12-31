@@ -1,0 +1,2687 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<script>
+/* once per visit: force a fresh copy of this page so a phone never runs a stale build */
+(function () {
+  try {
+    var href = location.href;
+    if (/[?&]t=\d{10,}/.test(href)) return;
+    var u = new URL(href);
+    u.searchParams.set("t", String(Date.now()));
+    location.replace(u.toString());
+  } catch (e) { /* never block the app on this */ }
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#0b1118" />
+<title>الماتش ⚽ — نتايج لايف وإحصائيات</title>
+<style>
+  :root {
+    --bg: #0b1118;
+    --card: #131c27;
+    --card-2: #192534;
+    --text: #f3f6fa;
+    --muted: #93a3b8;
+    --accent: #16a34a;
+    --accent-2: #22c55e;
+    --border: #263548;
+    --warn: #f59e0b;
+    --live: #ef4444;
+  }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 78px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(11, 17, 24, 0.94);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .brand { font-weight: 800; font-size: 1.15rem; }
+  .brand small { display: block; font-weight: 500; font-size: 0.7rem; color: var(--muted); }
+  .hdr-right { display: flex; align-items: center; gap: 8px; }
+  .stamp { font-size: 0.72rem; color: var(--muted); }
+  .icon-btn {
+    background: var(--card-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px;
+    width: 34px; height: 34px; font-size: 1rem; cursor: pointer;
+  }
+  .icon-btn.spin { animation: spin 0.9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .container { max-width: 680px; margin: 0 auto; padding: 12px; }
+
+  .datebar {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 6px; margin-bottom: 10px;
+  }
+  .datebar button {
+    background: var(--card-2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 10px; width: 36px; height: 32px; font-size: 1rem; cursor: pointer;
+  }
+  .datebar .dlabel { font-weight: 700; font-size: 0.95rem; }
+  .datebar .dlabel span { color: var(--muted); font-weight: 500; font-size: 0.75rem; }
+
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto; background: var(--card); color: var(--muted);
+    border: 1px solid var(--border); border-radius: 999px;
+    padding: 7px 13px; font-size: 0.82rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+  .chip.active { background: var(--accent); color: #fff; border-color: var(--accent-2); }
+
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 9px 6px; text-align: center; }
+  .kpi b { display: block; font-size: 1.15rem; }
+  .kpi span { font-size: 0.72rem; color: var(--muted); }
+
+  .comp { margin-bottom: 14px; }
+  .comp-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 4px 2px 8px; font-size: 0.85rem; color: var(--muted);
+  }
+  .comp-head b { color: var(--text); font-size: 0.92rem; }
+  .game {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 10px 12px; margin-bottom: 8px;
+  }
+  .game.live { border-color: rgba(239, 68, 68, 0.5); }
+  .g-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: var(--muted); margin-bottom: 8px; }
+  .badge { border-radius: 999px; padding: 2px 8px; font-size: 0.72rem; font-weight: 700; }
+  .badge.live { background: rgba(239, 68, 68, 0.16); color: #fca5a5; }
+  .badge.live::before {
+    content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--live); margin-left: 5px; vertical-align: middle; animation: pulse 1.2s infinite;
+  }
+  @keyframes pulse { 50% { opacity: 0.25; } }
+  .badge.ended { background: rgba(147, 163, 184, 0.14); color: var(--muted); }
+  .badge.soon { background: rgba(34, 197, 94, 0.13); color: var(--accent-2); }
+  .badge.off { background: rgba(245, 158, 11, 0.14); color: var(--warn); }
+  .teams { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+  .team { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 0.9rem; min-width: 0; }
+  .team.away { justify-content: flex-start; flex-direction: row-reverse; text-align: left; }
+  .team span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dot {
+    flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%;
+    display: grid; place-items: center; font-size: 0.65rem; font-weight: 800; color: #08111a;
+  }
+  .score {
+    min-width: 52px; text-align: center; font-weight: 800; font-size: 1.05rem;
+    background: var(--card-2); border-radius: 9px; padding: 4px 8px;
+  }
+  .score.vs { color: var(--muted); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.5px; }
+  .score { display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .score .dash { color: var(--muted); font-weight: 600; }
+  .winner { color: var(--accent-2); }
+
+  table { width: 100%; border-collapse: collapse; }
+  .table-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+  th, td { padding: 9px 6px; border-bottom: 1px solid var(--border); text-align: center; font-size: 0.82rem; }
+  th { color: var(--muted); font-weight: 700; font-size: 0.72rem; }
+  td.name { text-align: right; font-weight: 700; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  tr.top td { background: rgba(34, 197, 94, 0.06); }
+  td.pts { font-weight: 800; color: var(--accent-2); }
+
+  .news {
+    display: block; background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 12px; margin-bottom: 9px; text-decoration: none; color: var(--text);
+  }
+  .news b { font-size: 0.92rem; font-weight: 700; line-height: 1.5; display: block; }
+  .news small { color: var(--muted); font-size: 0.72rem; display: block; margin-top: 6px; }
+  .news img { width: 100%; height: 150px; object-fit: cover; border-radius: 10px; margin-bottom: 9px; }
+  .reader { position: fixed; inset: 0; z-index: 90; background: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .reader.hidden { display: none; }
+  .rd-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: rgba(11,17,24,.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+  .rd-back { width: 36px; height: 36px; border-radius: 11px; background: var(--card-2); color: var(--text); border: 1px solid var(--border); font-size: 1.05rem; font-weight: 800; line-height: 1; }
+  .rd-src { font-size: 0.74rem; color: var(--muted); font-weight: 700; }
+  .rd-orig { margin-right: auto; font-size: 0.72rem; color: var(--accent-2); text-decoration: none; font-weight: 800; white-space: nowrap; }
+  .rd-body { padding: 0 16px 44px; }
+  .rd-body > img { width: 100%; border-radius: 12px; margin: 14px 0 10px; }
+  .rd-title { font-size: 1.1rem; font-weight: 800; line-height: 1.65; margin: 14px 0 6px; }
+  .rd-meta { font-size: 0.72rem; color: var(--muted); margin-bottom: 12px; }
+  .rd-art p { font-size: 0.9rem; line-height: 1.95; color: #dbe6f2; margin: 0 0 13px; }
+  .rd-art h3 { font-size: 1rem; font-weight: 800; margin: 18px 0 7px; color: var(--text); }
+  .rd-fail { font-size: 0.86rem; color: var(--muted); }
+  .rd-cta { display: inline-block; margin-top: 6px; background: var(--accent); color: #04140a; font-weight: 800; font-size: 0.84rem; padding: 11px 18px; border-radius: 12px; text-decoration: none; }
+  .rd-art img { width: 100%; border-radius: 12px; margin: 12px 0; }
+  .rd-art blockquote { border-right: 3px solid var(--accent-2); margin: 0 0 13px; padding: 2px 12px 2px 0; color: #cbd8e6; }
+  .rd-art li { font-size: 0.9rem; line-height: 1.9; color: #dbe6f2; margin-bottom: 6px; }
+
+  .state { text-align: center; padding: 26px 14px; color: var(--muted); font-size: 0.88rem; }
+  .state button { margin-top: 12px; background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 9px 16px; font-weight: 700; cursor: pointer; }
+  .skel { height: 62px; border-radius: 14px; margin-bottom: 8px; background: linear-gradient(90deg, #131c27, #1b2735, #131c27); background-size: 200% 100%; animation: sk 1.2s infinite; }
+  @keyframes sk { to { background-position: -200% 0; } }
+
+  .bottomnav {
+    position: fixed; bottom: 0; right: 0; left: 0; z-index: 30;
+    background: rgba(15, 23, 34, 0.97); border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  }
+  .bottomnav button {
+    background: none; border: 0; color: var(--muted); font-size: 0.75rem; font-weight: 700;
+    padding: 7px 0; cursor: pointer; display: grid; gap: 2px; justify-items: center;
+  }
+  .bottomnav button i { font-size: 1.05rem; font-style: normal; display: grid; }
+  .bottomnav button svg { width: 21px; height: 21px; }
+  .bottomnav button.active { color: var(--accent-2); }
+  /* match detail sheet */
+  .sheet-backdrop {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.62);
+    z-index: 60; opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+  }
+  .sheet-backdrop.show { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 61;
+    background: var(--card); border-top: 1px solid var(--border);
+    border-radius: 18px 18px 0 0; max-height: 88vh;
+    display: flex; flex-direction: column;
+    transform: translateY(102%); transition: transform 0.24s ease;
+  }
+  .sheet.show { transform: none; }
+  .sheet-grip { width: 44px; height: 4px; border-radius: 999px; background: #2c3d52; margin: 8px auto 4px; }
+  .sheet-head { padding: 4px 14px 12px; border-bottom: 1px solid var(--border); width: 100%; max-width: 680px; margin: 0 auto; }
+  .sheet-close {
+    position: absolute; left: 12px; top: 10px; width: 30px; height: 30px;
+    border-radius: 50%; border: 1px solid var(--border); background: var(--card-2);
+    color: var(--text); font-size: 0.95rem; line-height: 1; cursor: pointer;
+  }
+  .sheet-comp { font-size: 0.72rem; color: var(--muted); text-align: center; margin: 26px 0 6px; }
+  .sheet-score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; text-align: center; }
+  .sheet-score .t { font-weight: 800; font-size: 0.92rem; }
+  .sheet-score .sc { font-size: 1.35rem; font-weight: 800; letter-spacing: 1px; display: flex; align-items: center; justify-content: center; gap: 5px; }
+  .sheet-score .sc .dash { color: var(--muted); font-weight: 600; font-size: 1rem; }
+  .sheet-score .st { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+  .sheet-body { overflow-y: auto; padding: 6px 14px 24px; -webkit-overflow-scrolling: touch; width: 100%; max-width: 680px; margin: 0 auto; }
+  .stat-cat { font-size: 0.75rem; color: var(--muted); font-weight: 700; margin: 14px 0 6px; }
+  .stat-row { margin-bottom: 11px; }
+  .stat-top { display: flex; align-items: center; justify-content: space-between; font-size: 0.8rem; margin-bottom: 4px; }
+  .stat-top .sn { color: var(--muted); font-size: 0.76rem; text-align: center; flex: 1; padding: 0 6px; }
+  .stat-top .sv { font-weight: 800; min-width: 46px; }
+  .stat-top .sv.home { text-align: right; }
+  .stat-top .sv.away { text-align: left; }
+  .stat-bar { display: flex; height: 6px; border-radius: 999px; overflow: hidden; background: var(--card-2); }
+  .stat-bar i { display: block; height: 100%; }
+  .stat-bar .b-home { background: var(--accent-2); }
+  .stat-bar .b-away { background: #46607d; }
+  .sheet-msg { text-align: center; color: var(--muted); font-size: 0.86rem; padding: 26px 10px; }
+  .sheet-msg button { margin-top: 12px; background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 8px 16px; font-weight: 700; cursor: pointer; }
+
+  /* sheet tabs + pitch + team page */
+  .sheet-tabs { display: flex; gap: 6px; margin-top: 10px; justify-content: center; }
+  .sheet-tabs button {
+    background: var(--card-2); color: var(--muted); border: 1px solid var(--border);
+    border-radius: 999px; padding: 5px 14px; font-size: 0.76rem; font-weight: 700; cursor: pointer;
+  }
+  .sheet-tabs button.active { background: var(--accent); color: #fff; border-color: var(--accent-2); }
+  .pitch-wrap { padding: 4px 0 6px; }
+  .pitch {
+    position: relative; width: 100%; max-width: 380px; margin: 0 auto; aspect-ratio: 3 / 4.7; border-radius: 14px;
+    background: radial-gradient(circle at 50% 0%, #1b3a2a, #12291e 60%, #0f2419);
+    border: 1px solid #1f4634; overflow: hidden;
+  }
+  .pitch .line { position: absolute; background: rgba(255,255,255,0.16); }
+  .pitch .half { left: 0; right: 0; top: 50%; height: 1px; }
+  .pitch .circle { width: 26%; aspect-ratio: 1; border: 1px solid rgba(255,255,255,0.16); border-radius: 50%; left: 50%; top: 50%; transform: translate(-50%,-50%); background: none; }
+  .pitch .box-top { left: 22%; right: 22%; top: 0; height: 13%; border: 1px solid rgba(255,255,255,0.16); background: none; }
+  .pitch .box-bot { left: 22%; right: 22%; bottom: 0; height: 13%; border: 1px solid rgba(255,255,255,0.16); background: none; }
+  .pitch .form-label { position: absolute; font-size: 0.62rem; color: rgba(255,255,255,0.5); font-weight: 700; }
+  .pl {
+    position: absolute; transform: translate(-50%, -50%); width: clamp(44px, 15vw, 58px); text-align: center;
+  }
+  .pl img, .pl .ph {
+    width: clamp(24px, 7.6vw, 32px); height: clamp(24px, 7.6vw, 32px); border-radius: 50%; object-fit: cover; background: #21384c;
+    border: 2px solid rgba(255,255,255,0.22); display: block; margin: 0 auto;
+  }
+  .pl .num {
+    position: absolute; top: -3px; right: 50%; margin-right: calc(clamp(24px, 7.6vw, 32px) / -2 + 2px); background: var(--accent); color: #fff;
+    font-size: clamp(0.48rem, 1.9vw, 0.55rem); font-weight: 800; border-radius: 999px; padding: 0 4px; line-height: 13px;
+  }
+  .pl .nm {
+    font-size: clamp(0.48rem, 2.1vw, 0.58rem); margin-top: 1px; color: #e6eef7; line-height: 1.1;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+    text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 2px rgba(0,0,0,.9);
+  }
+  .bench { margin-top: 12px; }
+  .bench h4 { font-size: 0.76rem; color: var(--muted); margin: 0 0 6px; font-weight: 700; }
+  .bench ul { list-style: none; padding: 0; margin: 0 0 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+  .bench li { font-size: 0.74rem; color: #cbd8e6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bench li span { color: var(--muted); font-size: 0.68rem; }
+  /* team sheet */
+  .share-btn {
+    position: absolute; top: 10px; left: 52px; z-index: 3;
+    background: rgba(34,197,94,.14); color: #8ef0b3; border: 1px solid rgba(34,197,94,.35);
+    border-radius: 10px; padding: 7px 12px; font-size: 0.76rem; font-weight: 800;
+    font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .share-btn:active { transform: translateY(1px); }
+  .player-head { display: flex; align-items: center; gap: 12px; padding: 4px 0 10px; }
+  .player-head .pphoto { width: 58px; height: 58px; border-radius: 50%; overflow: hidden; background: #21384c; flex: 0 0 auto; }
+  .player-head .pphoto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .player-head .pn { font-size: 1.02rem; font-weight: 800; }
+  .player-head .ps { font-size: 0.72rem; color: var(--muted); margin-top: 3px; }
+  .pstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 4px; }
+  .pstat { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 8px; text-align: center; }
+  .pstat b { display: block; font-size: 1.02rem; font-weight: 800; color: var(--text); }
+  .pstat span { display: block; font-size: 0.66rem; color: var(--muted); margin-top: 3px; }
+  .psec { margin-top: 14px; }
+  .psec h4 { font-size: 0.82rem; margin: 0 0 8px; color: var(--muted); font-weight: 800; }
+  .pm { display: flex; align-items: center; gap: 8px; background: var(--card-2); border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; font-size: 0.78rem; }
+  .pm .d { color: var(--muted); font-size: 0.66rem; min-width: 42px; }
+  .pm .t { font-weight: 700; }
+  .pm .s { margin-right: auto; font-weight: 800; color: var(--accent-2); }
+  .team-head { display: flex; align-items: center; gap: 12px; padding: 4px 0 10px; }
+  .team-head img { width: 54px; height: 54px; object-fit: contain; }
+  .team-head .tn { font-size: 1.05rem; font-weight: 800; }
+  .team-head .ts { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+  .coach {
+    display: flex; align-items: center; gap: 10px; background: var(--card-2);
+    border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; margin-bottom: 6px;
+  }
+  .coach img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: #21384c; }
+  .coach .cn { font-weight: 700; font-size: 0.86rem; }
+  .coach .cr { font-size: 0.7rem; color: var(--muted); }
+  .pos-block { margin-top: 12px; }
+  .pos-block h4 { font-size: 0.76rem; color: var(--muted); margin: 0 0 6px; font-weight: 700; }
+  .player-row { display: flex; align-items: center; gap: 10px; padding: 6px 2px; border-bottom: 1px solid rgba(38,53,72,0.6); }
+  .player-row img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: #21384c; }
+  .player-row .pn { font-size: 0.84rem; font-weight: 700; }
+  .player-row .pp { font-size: 0.68rem; color: var(--muted); }
+  .team-name-btn { cursor: pointer; }
+  .dot { overflow: hidden; }
+  .dot img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .tg { border-bottom: 1px solid rgba(38,53,72,0.6); padding: 8px 2px; cursor: pointer; }
+  .tg-top { display: flex; justify-content: space-between; font-size: 0.68rem; color: var(--muted); margin-bottom: 4px; }
+  .tg-body { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+  .tg-team { font-size: 0.82rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tg-team.away { text-align: left; }
+  .tg-sc { background: var(--card-2); border-radius: 8px; padding: 2px 8px; font-size: 0.8rem; font-weight: 800; display: flex; gap: 4px; }
+  .tg-sc .dash { color: var(--muted); font-weight: 600; }
+  .tg-sc.soon { color: var(--accent-2); font-weight: 700; }
+  .tg-sc.live { color: #fca5a5; }
+  .g-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 7px; font-size: 0.66rem; color: var(--muted); }
+  .g-meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  .sheet-info { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 8px 0 2px; }
+  .sheet-info .chip { font-size: 0.68rem; color: var(--muted); background: var(--card-2); border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; }
+  .sheet-info .chip b { color: #dbe6f2; font-weight: 800; margin-right: 4px; }
+  .livehead { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; font-weight: 800; color: #fca5a5; margin: 4px 0 10px; }
+  .livehead i { width: 8px; height: 8px; border-radius: 50%; background: var(--live); animation: pulse 1.2s infinite; }
+  .livehead span.min { color: var(--text); }
+  .timeline { display: flex; flex-direction: column; gap: 6px; }
+  .ev { display: flex; align-items: center; gap: 8px; background: var(--card-2); border-radius: 10px; padding: 7px 10px; border-right: 3px solid var(--accent-2); }
+  .ev.away { border-right-color: #46607d; }
+  .ev .min { font-size: 0.72rem; font-weight: 800; color: var(--muted); min-width: 30px; }
+  .ev .pill { font-size: 0.66rem; font-weight: 800; border-radius: 999px; padding: 2px 8px; background: rgba(34,197,94,.15); color: var(--accent-2); }
+  .ev .pill.card { background: rgba(245,158,11,.16); color: #fbbf24; }
+  .ev .pill.red { background: rgba(239,68,68,.16); color: #fca5a5; }
+  .ev .pill.sub { background: rgba(147,163,184,.16); color: #cbd8e6; }
+  .ev .nm { font-size: 0.8rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ev .tm { margin-right: auto; font-size: 0.66rem; color: var(--muted); }
+  .ev .txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .ev .as { font-size: 0.68rem; color: var(--muted); }
+  .ev .as b { color: var(--accent-2); font-weight: 700; }
+  .ev .as i { color: #fbbf24; font-style: normal; font-weight: 700; }
+  .goals { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; }
+  .goals .gt { font-size: 0.74rem; font-weight: 800; color: var(--muted); margin: 2px 0; }
+  .grow { display: flex; align-items: center; gap: 8px; background: var(--card-2); border-radius: 10px; padding: 7px 10px; border-right: 3px solid var(--accent-2); }
+  .grow.away { border-right-color: #46607d; }
+  .grow .gmin { font-size: 0.72rem; font-weight: 800; color: var(--muted); min-width: 30px; }
+  .grow .gtxt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .grow .gname { font-size: 0.82rem; font-weight: 800; }
+  .grow .gsub { font-size: 0.68rem; color: var(--muted); }
+  .grow .gsub b { color: var(--accent-2); font-weight: 700; }
+  .grow .gsub i { color: #fbbf24; font-style: normal; font-weight: 700; }
+  .grow .tm { margin-right: auto; font-size: 0.64rem; color: var(--muted); }
+  .goals .gnote { font-size: 0.66rem; color: var(--muted); padding: 2px 2px 0; }
+  .hidden { display: none; }
+  /* favourites */
+  .favbar { align-items: center; }
+  .favbar .fchip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; }
+  .favbar .fchip img { width: 18px; height: 18px; object-fit: contain; display: block; }
+  .favbar .fchip .rm { color: var(--muted); font-weight: 800; margin-right: 2px; }
+  .fav-btn {
+    position: absolute; top: 10px; left: 52px; z-index: 3;
+    background: rgba(250,204,21,.12); color: #fde68a; border: 1px solid rgba(250,204,21,.35);
+    border-radius: 10px; padding: 7px 11px; font-size: 0.76rem; font-weight: 800;
+    font-family: inherit; cursor: pointer;
+  }
+  .fav-btn.on { background: rgba(250,204,21,.28); color: #fef3c7; border-color: rgba(250,204,21,.65); }
+  .game .favmark { color: #fbbf24; font-size: 0.7rem; margin-right: 3px; }
+  /* settings */
+  .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--card-2); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; }
+  .set-row .lbl { font-size: 0.86rem; font-weight: 700; }
+  .set-row .sub { font-size: 0.68rem; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+  .sw { width: 46px; height: 26px; border-radius: 999px; border: 1px solid var(--border); background: #22303f; position: relative; cursor: pointer; flex: 0 0 auto; transition: background 0.18s; }
+  .sw::after { content: ""; position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; background: #7d8fa4; transition: transform 0.18s, background 0.18s; }
+  .sw.on { background: rgba(34,197,94,.35); border-color: rgba(34,197,94,.6); }
+  .sw.on::after { transform: translateX(-20px); background: #22c55e; }
+  .set-note { font-size: 0.72rem; color: var(--muted); line-height: 1.7; padding: 10px 4px; }
+  .offline-note { display: none; background: rgba(250,204,21,.14); color: #fde68a; border: 1px solid rgba(250,204,21,.3); border-radius: 10px; font-size: 0.7rem; font-weight: 700; padding: 6px 10px; margin-bottom: 8px; }
+  .offline-note.show { display: block; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">الماتش ⚽<small>نتايج لايف وإحصائيات</small></div>
+  <div class="hdr-right">
+    <span class="stamp" id="stamp"></span>
+    <a class="icon-btn" id="about" href="https://ahme2345670-design.github.io/matach/landing.html" title="عن التطبيق" target="_blank" rel="noopener">ℹ</a>
+    <button class="icon-btn" id="bell" title="الإشعارات">🔔</button>
+    <button class="icon-btn" id="refresh" title="تحديث">↻</button>
+  </div>
+</header>
+
+<main class="container">
+  <section id="tab-matches">
+    <div class="datebar">
+      <button id="prevDay" aria-label="اليوم السابق">›</button>
+      <div class="dlabel" id="dateLabel"></div>
+      <button id="nextDay" aria-label="اليوم التالي">‹</button>
+    </div>
+    <div class="offline-note" id="offlineNote"></div>
+    <div class="chips favbar" id="favBar"></div>
+    <div class="chips" id="filters"></div>
+    <div class="kpis" id="kpis"></div>
+    <div id="matchesList"></div>
+  </section>
+
+  <section id="tab-table" class="hidden">
+    <div class="chips" id="leagueChips"></div>
+    <div id="standingsBox"></div>
+  </section>
+
+  <section id="tab-news" class="hidden">
+    <div id="newsList"></div>
+  </section>
+</main>
+
+<div class="sheet-backdrop" id="sheetBackdrop"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="إحصائيات الماتش">
+  <div class="sheet-grip"></div>
+  <div class="sheet-head">
+    <button class="sheet-close" id="sheetClose" aria-label="قفل">✕</button>
+    <button class="share-btn" id="sheetShare">شارك ⤴</button>
+    <div class="sheet-comp" id="sheetComp"></div>
+    <div class="sheet-info" id="sheetInfo"></div>
+    <div class="sheet-score">
+      <div><div class="t" id="sheetHome"></div></div>
+      <div><div class="sc" id="sheetScore">-</div><div class="st" id="sheetStatus"></div></div>
+      <div><div class="t" id="sheetAway"></div></div>
+    </div>
+    <div class="sheet-tabs">
+      <button id="tabLive" class="hidden">مباشر</button>
+      <button id="tabStats" class="active">الإحصائيات</button>
+      <button id="tabLineup">التشكيل</button>
+    </div>
+  </div>
+  <div class="sheet-body" id="sheetBody"></div>
+</div>
+
+<div class="sheet-backdrop" id="teamBackdrop"></div>
+<div class="sheet" id="teamSheet" role="dialog" aria-modal="true" aria-label="صفحة الفريق">
+  <div class="sheet-grip"></div>
+  <div class="sheet-head">
+    <button class="sheet-close" id="teamClose" aria-label="قفل">✕</button>
+    <button class="fav-btn" id="teamFav">☆ تابع</button>
+    <div class="team-head">
+      <img id="teamCrest" alt="" />
+      <div>
+        <div class="tn" id="teamName"></div>
+        <div class="ts" id="teamSub"></div>
+      </div>
+    </div>
+  </div>
+  <div class="sheet-body" id="teamBody"></div>
+</div>
+
+<div class="reader hidden" id="reader" role="dialog" aria-modal="true" aria-label="قارئ الأخبار">
+  <div class="rd-bar">
+    <button class="rd-back" id="rdBack" aria-label="رجوع">→</button>
+    <span class="rd-src" id="rdSrc"></span>
+    <a class="rd-orig" id="rdOrig" target="_blank" rel="noopener">افتح المقال الأصلي ↗</a>
+  </div>
+  <div class="rd-body" id="rdBody"></div>
+</div>
+
+<div class="sheet-backdrop" id="playerBackdrop"></div>
+<div class="sheet" id="playerSheet" role="dialog" aria-modal="true" aria-label="صفحة اللاعب">
+  <div class="sheet-grip"></div>
+  <div class="sheet-head">
+    <button class="sheet-close" id="playerClose" aria-label="قفل">✕</button>
+    <button class="share-btn" id="playerShare">شارك ⤴</button>
+    <div class="player-head">
+      <div class="pphoto" id="playerPhoto"></div>
+      <div class="pinfo">
+        <div class="pn" id="playerName"></div>
+        <div class="ps" id="playerSub"></div>
+      </div>
+    </div>
+  </div>
+  <div class="sheet-body" id="playerBody"></div>
+</div>
+
+<div class="sheet-backdrop" id="setBackdrop"></div>
+<div class="sheet" id="setSheet" role="dialog" aria-modal="true" aria-label="الإعدادات">
+  <div class="sheet-grip"></div>
+  <div class="sheet-head">
+    <button class="sheet-close" id="setClose" aria-label="قفل">✕</button>
+    <div class="sheet-comp">الإشعارات والمفضلة</div>
+  </div>
+  <div class="sheet-body" id="setBody"></div>
+</div>
+
+<nav class="bottomnav">
+  <button data-tab="matches" class="active"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.6l3 2.2-1.1 3.5h-3.8L9 9.8z" fill="currentColor" stroke="none"/><path d="M12 3.5v4.1M4.2 10.2l4.8-.4M19.8 10.2l-4.8-.4M7 19.6l2.1-4.3M17 19.6l-2.1-4.3"/></svg></i>الماتشات</button>
+  <button data-tab="table"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M3.5 14.5h17M9 9.5v10"/></svg></i>الترتيب</button>
+  <button data-tab="news"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M7 9.5h6M7 13h10M7 16h7"/></svg></i>الأخبار</button>
+</nav>
+
+<script>
+(function () {
+  "use strict";
+
+  var API = "https://webws.365scores.com/web/";
+  var Q = "appTypeId=5&langId=27&timezoneName=Africa%2FCairo&userCountryId=1";
+
+  var MAJOR = [7, 11, 17, 25, 35, 552, 649];
+  var ORDER = { 7: 1, 11: 2, 17: 3, 25: 4, 35: 5, 552: 6, 649: 7 };
+  var CUPS = [8, 13, 553];
+  var HOME_COUNTRIES = [1, 2, 3, 4, 5, 122, 131];
+  var CUP_RE = /كأس|كوبا|كوب|Cup|Copa|Coupe|Taça|السوبر|Super Cup/i;
+
+  var LEAGUES = [
+    { id: 7, name: "الإنجليزي", sport: 1 },
+    { id: 11, name: "الإسباني", sport: 1 },
+    { id: 17, name: "الإيطالي", sport: 1 },
+    { id: 25, name: "الألماني", sport: 1 },
+    { id: 35, name: "الفرنسي", sport: 1 },
+    { id: 552, name: "المصري", sport: 1 },
+    { id: 649, name: "السعودي", sport: 1 },
+    { id: 8935, name: "طائرة مصر", sport: 8 }
+  ];
+
+  var FILTERS = [
+    { key: "favs", label: "مفضلتي" },
+    { key: "important", label: "المهم" },
+    { key: "football", label: "كل كورة" },
+    { key: "egypt", label: "مصر" },
+    { key: "saudi", label: "السعودية" },
+    { key: "cups", label: "الكؤوس" },
+    { key: "other", label: "رياضات تانية" }
+  ];
+
+  var state = {
+    tab: "matches",
+    filter: "important",
+    dayOffset: 0,
+    cache: {},          // "date|sport" -> payload
+    otherSportsLoaded: {}, // date -> bool
+    leagueId: 7,
+    standings: {},
+    news: null,
+    newsAt: 0,
+    loading: false
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var el = function (tag, cls, txt) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (txt != null) n.textContent = txt;
+    return n;
+  };
+
+  /* ---------- date helpers ---------- */
+  function dayDate(offset) {
+    var d = new Date();
+    d.setHours(12, 0, 0, 0);
+    d.setDate(d.getDate() + offset);
+    return d;
+  }
+  function apiDate(d) {
+    var dd = String(d.getDate()).padStart(2, "0");
+    var mm = String(d.getMonth() + 1).padStart(2, "0");
+    return dd + "/" + mm + "/" + d.getFullYear();
+  }
+  var AR_DAYS = ["الأحد", "الاتنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+  var AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+  function dateLabel(d, offset) {
+    var rel = offset === 0 ? "النهاردة" : offset === -1 ? "امبارح" : offset === 1 ? "بكرة" : AR_DAYS[d.getDay()];
+    return rel + " <span>" + d.getDate() + " " + AR_MONTHS[d.getMonth()] + "</span>";
+  }
+  function hhmm(iso) {
+    try {
+      var t = new Date(iso);
+      return t.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Africa/Cairo" });
+    } catch (e) { return ""; }
+  }
+  function ago(iso) {
+    var t = new Date(iso).getTime();
+    if (!t) return "";
+    var m = Math.round((Date.now() - t) / 60000);
+    if (m < 1) return "دلوقتي";
+    if (m < 60) return "منذ " + m + " دقيقة";
+    var h = Math.round(m / 60);
+    if (h < 24) return "منذ " + h + " ساعة";
+    return "منذ " + Math.round(h / 24) + " يوم";
+  }
+
+  /* ---------- fetch helpers ---------- */
+  function getJSON(url) {
+    return fetch(url, { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    });
+  }
+  function scores(dateStr, sport) {
+    var key = dateStr + "|" + sport;
+    if (state.cache[key]) return Promise.resolve(state.cache[key]);
+    var url = API + "games/allscores/?" + Q + "&sports=" + sport +
+      "&startDate=" + encodeURIComponent(dateStr) + "&endDate=" + encodeURIComponent(dateStr);
+    return getJSON(url).then(function (d) {
+      state.cache[key] = d;
+      return d;
+    });
+  }
+
+  /* ---------- classification ---------- */
+  function isCup(c) {
+    return (CUPS.indexOf(c.id) !== -1 || CUP_RE.test(c.name || "")) && HOME_COUNTRIES.indexOf(c.countryId) !== -1;
+  }
+  function compPriority(c) {
+    if (ORDER[c.id]) return ORDER[c.id];
+    if (isCup(c)) return 20;
+    if (c.countryId === 131) return 30;
+    if (c.countryId === 122) return 31;
+    return 50;
+  }
+  function statusOf(g) {
+    var txt = String(g.statusText || "");
+    // the feed can report a kick-off group while still saying the match has not
+    // started; the text wins so the sheet never says "live" for a fixture that is not
+    if (/لم تبدأ|لم تبدا/.test(txt)) return "soon";
+    if (g.statusGroup === 3) return "live";
+    if (g.statusGroup === 4) return /تأجل|أجل/.test(txt) ? "off" : "ended";
+    return "soon";
+  }
+
+  /* ---------- matches ---------- */
+  function renderFilters() {
+    var box = $("filters");
+    box.innerHTML = "";
+    FILTERS.forEach(function (f) {
+      var b = el("button", "chip" + (state.filter === f.key ? " active" : ""), f.label);
+      b.onclick = function () {
+        state.filter = f.key;
+        renderFilters();
+        loadMatches(true);
+      };
+      box.appendChild(b);
+    });
+  }
+
+  function passFilter(g, comps) {
+    var c = comps[g.competitionId];
+    if (!c) return false;
+    switch (state.filter) {
+      case "favs":
+        return isFav((g.homeCompetitor || {}).id) || isFav((g.awayCompetitor || {}).id);
+      case "important":
+        return c.sportId === 1 && (MAJOR.indexOf(c.id) !== -1 || isCup(c) || c.countryId === 131);
+      case "football": return c.sportId === 1;
+      case "cups": return isCup(c);
+      case "egypt": return c.countryId === 131;
+      case "saudi": return c.countryId === 122;
+      case "other": return c.sportId !== 1;
+      default: return true;
+    }
+  }
+
+  function needOtherSports() {
+    return state.filter === "egypt" || state.filter === "other";
+  }
+
+  function loadMatches(force) {
+    var d = dayDate(state.dayOffset);
+    var dateStr = apiDate(d);
+    $("dateLabel").innerHTML = dateLabel(d, state.dayOffset);
+    var list = $("matchesList");
+    if (force || !state.cache[dateStr + "|1"]) {
+      list.innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+    }
+    var jobs = [scores(dateStr, 1)];
+    if (needOtherSports() && !state.otherSportsLoaded[dateStr]) {
+      jobs = jobs.concat([scores(dateStr, 2), scores(dateStr, 5), scores(dateStr, 8)]);
+    }
+    Promise.all(jobs).then(function (res) {
+      state.otherSportsLoaded[dateStr] = true;
+      var comps = {}, games = [];
+      res.forEach(function (payload) {
+        (payload.competitions || []).forEach(function (c) { comps[c.id] = c; });
+        (payload.games || []).forEach(function (g) { games.push(g); });
+      });
+      renderMatches(games, comps);
+      saveCache("matches", dateStr, { games: games, comps: comps });
+      hideOfflineNote();
+      $("stamp").textContent = "آخر تحديث " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Africa/Cairo" });
+    }).catch(function (err) {
+      var cached = loadCache("matches", dateStr);
+      if (cached && cached.d && (cached.d.games || []).length) {
+        renderMatches(cached.d.games, cached.d.comps || {});
+        showOfflineNote(cached.t);
+        $("stamp").textContent = "آخر بيانات محفوظة";
+        return;
+      }
+      // a failed refetch must not wipe a list that is already on screen
+      if (list.querySelector(".game")) { showOfflineNote(); return; }
+      list.innerHTML = "";
+      var s = el("div", "state", "مفيش نت أو السيرفر مش راضي يرد. اتأكد من الاتصال وجرب تاني.");
+      var b = el("button", null, "جرب تاني");
+      b.onclick = function () { loadMatches(true); };
+      s.appendChild(document.createElement("br"));
+      s.appendChild(b);
+      list.appendChild(s);
+    });
+  }
+
+  function decorateImportant(shown) {
+    var list = $("matchesList");
+    shown.slice(0, 8).forEach(function (g) {
+      var homeId = (g.homeCompetitor || {}).id, awayId = (g.awayCompetitor || {}).id;
+      var url = API + "game/?" + Q + "&gameId=" + g.id + "&matchupId=" + homeId + "-" + awayId + "-" + g.competitionId;
+      var cached = sheetState.lineupCache[g.id];
+      var p = cached ? Promise.resolve(cached) : getJSON(url).then(function (d) {
+        if (!sheetState.lineupCache[g.id]) sheetState.lineupCache[g.id] = d;
+        return d;
+      });
+      p.then(function (d) {
+        if (state.filter !== "important") return;
+        var gg = (d && d.game) || {};
+        var tv = tvFor(g.id) || {};
+        var venue = ((gg.venue || {}).name || "").trim();
+        var chans = (gg.tvNetworks || []).map(function (t) { return (t.name || "").trim(); }).filter(Boolean);
+        if (!chans.length && tv.channel) chans = [tv.channel];
+        if (!venue && !chans.length && !tv.commentator) return;
+        var card = list.querySelector('[data-gid="' + g.id + '"]');
+        if (!card || card.querySelector(".g-meta")) return;
+        var row = el("div", "g-meta");
+        if (venue) row.appendChild(el("span", null, "🏟 " + venue));
+        if (chans.length) row.appendChild(el("span", null, "📺 " + chans.join(" · ")));
+        if (tv.commentator) row.appendChild(el("span", null, "🎙 " + tv.commentator));
+        card.appendChild(row);
+      }).catch(function () { });
+    });
+  }
+
+  function renderMatches(games, comps) {
+    var list = $("matchesList");
+    var shown = games.filter(function (g) { return passFilter(g, comps); });
+
+    var live = shown.filter(function (g) { return statusOf(g) === "live"; }).length;
+    var ended = shown.filter(function (g) { return statusOf(g) === "ended"; }).length;
+    var k = $("kpis");
+    k.innerHTML = "";
+    [[shown.length, "ماتش"], [live, "مباشر"], [ended, "انتهت"]].forEach(function (p) {
+      var box = el("div", "kpi");
+      box.appendChild(el("b", null, String(p[0])));
+      box.appendChild(el("span", null, p[1]));
+      k.appendChild(box);
+    });
+
+    if (!shown.length) {
+      list.innerHTML = "";
+      list.appendChild(el("div", "state",
+        state.filter === "favs"
+          ? (favs.length ? "فرقك مش بتلعب النهاردة." : "لسه مضفتش فرق. افتح صفحة أي فريق ودوس «☆ تابع».")
+          : state.filter === "football" ? "مفيش ماتشات كورة في اليوم ده." : "مفيش ماتشات في القسم ده النهاردة."));
+      return;
+    }
+
+    var byComp = {};
+    shown.forEach(function (g) {
+      (byComp[g.competitionId] = byComp[g.competitionId] || []).push(g);
+    });
+    var keys = Object.keys(byComp).sort(function (a, b) {
+      return compPriority(comps[a]) - compPriority(comps[b]);
+    });
+    // when he follows teams, their competitions move to the top of the day
+    if (favs.length && state.filter !== "favs") {
+      keys.sort(function (a, b) {
+        var fa = byComp[a].some(function (g) { return isFav((g.homeCompetitor || {}).id) || isFav((g.awayCompetitor || {}).id); }) ? 0 : 1;
+        var fb = byComp[b].some(function (g) { return isFav((g.homeCompetitor || {}).id) || isFav((g.awayCompetitor || {}).id); }) ? 0 : 1;
+        return fa - fb;
+      });
+    }
+
+    list.innerHTML = "";
+    keys.forEach(function (cid) {
+      var c = comps[cid] || { name: "بطولة" };
+      var arr = byComp[cid].sort(function (a, b) { return new Date(a.startTime) - new Date(b.startTime); });
+      var wrap = el("div", "comp");
+      var head = el("div", "comp-head");
+      head.appendChild(el("b", null, c.name));
+      head.appendChild(el("span", null, arr.length + " ماتش"));
+      wrap.appendChild(head);
+
+      arr.forEach(function (g) {
+        var st = statusOf(g);
+        var card = el("div", "game" + (st === "live" ? " live" : ""));
+        card.dataset.gid = g.id;
+        var top = el("div", "g-top");
+        var badge = el("span", "badge " + st);
+        if (st === "live") {
+          var mins = g.gameTime ? Math.floor(g.gameTime) + "′" : "";
+          badge.textContent = "مباشر" + (mins ? " " + mins : "");
+        } else if (st === "ended") {
+          badge.textContent = "انتهت";
+        } else if (st === "off") {
+          badge.textContent = g.statusText || "مؤجلة";
+        } else {
+          badge.textContent = hhmm(g.startTime);
+        }
+        top.appendChild(badge);
+        var hc = g.homeCompetitor || {}, ac = g.awayCompetitor || {};
+        if (isFav(hc.id) || isFav(ac.id)) top.appendChild(el("span", "favmark", "★"));
+        top.appendChild(el("span", null, st === "live" ? (g.statusText || "") : st === "soon" ? "" : hhmm(g.startTime)));
+        card.appendChild(top);
+
+        var teams = el("div", "teams");
+        var home = g.homeCompetitor || {}, away = g.awayCompetitor || {};
+        var hs = home.score, as = away.score;
+        if (hs != null && Number(hs) < 0) hs = null;
+        if (as != null && Number(as) < 0) as = null;
+
+        var hEl = el("div", "team home team-name-btn");
+        hEl.appendChild(dotFor(home));
+        hEl.appendChild(el("span", null, home.name || "—"));
+        hEl.onclick = function (e) { e.stopPropagation(); openTeam(home.id, home.name); };
+
+        var aEl = el("div", "team away team-name-btn");
+        aEl.appendChild(dotFor(away));
+        aEl.appendChild(el("span", null, away.name || "—"));
+        aEl.onclick = function (e) { e.stopPropagation(); openTeam(away.id, away.name); };
+
+        var sc = el("div", "score" + (hs == null || as == null ? " vs" : ""));
+        if (hs == null || as == null) sc.textContent = "VS";
+        else {
+          var sh = el("span", null, fmt(hs));
+          var dash = el("span", "dash", "-");
+          var sa = el("span", null, fmt(as));
+          sc.appendChild(sh); sc.appendChild(dash); sc.appendChild(sa);
+          if (home.isWinner) hEl.classList.add("winner");
+          if (away.isWinner) aEl.classList.add("winner");
+        }
+
+        teams.appendChild(hEl);
+        teams.appendChild(sc);
+        teams.appendChild(aEl);
+        card.appendChild(teams);
+        card.setAttribute("role", "button");
+        card.setAttribute("tabindex", "0");
+        card.onclick = function () { openSheet(g, c.name || ""); };
+        wrap.appendChild(card);
+      });
+      list.appendChild(wrap);
+    });
+    if (state.filter === "important") decorateImportant(shown);
+  }
+
+  function fmt(n) {
+    n = Number(n);
+    return isFinite(n) ? String(Math.round(n)) : "0";
+  }
+  function dotFor(team) {
+    var d = el("div", "dot");
+    var color = team.color && /^#/.test(team.color) ? team.color : "#2f4a63";
+    d.style.background = color;
+    if (team.id) {
+      var im = el("img");
+      im.src = imgTeam(team.id, team.imageVersion);
+      im.alt = "";
+      im.loading = "lazy";
+      im.onerror = function () {
+        im.remove();
+        d.textContent = (team.symbolicName || team.name || "?").slice(0, 3).toUpperCase();
+        d.style.fontSize = "0.55rem";
+        d.style.color = "#08111a";
+        d.style.fontWeight = "800";
+        d.style.display = "grid";
+        d.style.placeItems = "center";
+      };
+      d.appendChild(im);
+    } else {
+      d.textContent = (team.symbolicName || team.name || "?").slice(0, 3).toUpperCase();
+    }
+    return d;
+  }
+
+  /* ---------- standings ---------- */
+  function renderLeagueChips() {
+    var box = $("leagueChips");
+    box.innerHTML = "";
+    LEAGUES.forEach(function (l) {
+      var b = el("button", "chip" + (state.leagueId === l.id ? " active" : ""), l.name);
+      b.onclick = function () {
+        state.leagueId = l.id;
+        renderLeagueChips();
+        loadStandings(l.id);
+      };
+      box.appendChild(b);
+    });
+  }
+
+  function loadStandings(id) {
+    var box = $("standingsBox");
+    if (state.standings[id]) { renderStandings(state.standings[id]); return; }
+    box.innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+    var url = API + "standings/?" + Q + "&competitions=" + id + "&live=false";
+    getJSON(url).then(function (d) {
+      var s = (d.standings || [])[0];
+      if (!s) throw new Error("no standings");
+      state.standings[id] = s;
+      saveCache("standings", String(id), s);
+      hideOfflineNote();
+      renderStandings(s);
+    }).catch(function () {
+      var cached = loadCache("standings", String(id));
+      if (cached && cached.d) { renderStandings(cached.d); showOfflineNote(cached.t); return; }
+      box.innerHTML = "";
+      var e = el("div", "state", "الترتيب مش راضي ييجي دلوقتي. جرب تاني.");
+      var b = el("button", null, "جرب تاني");
+      b.onclick = function () { loadStandings(id); };
+      e.appendChild(document.createElement("br"));
+      e.appendChild(b);
+      box.appendChild(e);
+    });
+  }
+
+  function renderStandings(s) {
+    var box = $("standingsBox");
+    var rows = (s.rows || []).slice();
+    rows.sort(function (a, b) { return (a.position || 99) - (b.position || 99); });
+    var card = el("div", "table-card");
+    var t = el("table");
+    var thead = el("thead");
+    var hr = el("tr");
+    ["#", "الفريق", "لعب", "ف", "ت", "خ", "+/-", "نقاط"].forEach(function (h) {
+      hr.appendChild(el("th", null, h));
+    });
+    thead.appendChild(hr);
+    t.appendChild(thead);
+    var tb = el("tbody");
+    rows.forEach(function (r) {
+      var tr = el("tr");
+      if ((r.position || 99) <= 4) tr.className = "top";
+      tr.appendChild(el("td", null, String(r.position || "")));
+      var nm = el("td", "name team-name-btn", (r.competitor && r.competitor.name) || "—");
+      nm.onclick = function () {
+        if (r.competitor) openTeam(r.competitor.id, r.competitor.name);
+      };
+      tr.appendChild(nm);
+      tr.appendChild(el("td", null, fmt(r.gamePlayed)));
+      tr.appendChild(el("td", null, fmt(r.gamesWon)));
+      tr.appendChild(el("td", null, fmt(r.gamesEven)));
+      tr.appendChild(el("td", null, fmt(r.gamesLost)));
+      var diff = (Number(r["for"]) || 0) - (Number(r.against) || 0);
+      var dc = el("td", null, (diff > 0 ? "+" : "") + diff);
+      dc.setAttribute("dir", "ltr");
+      tr.appendChild(dc);
+      tr.appendChild(el("td", "pts", fmt(r.points)));
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+    card.appendChild(t);
+    box.innerHTML = "";
+    var head = el("div", "comp-head");
+    // volleyball and football can both be called "الدوري المصري" upstream, so the chip wins
+    var lg = LEAGUES.filter(function (x) { return x.id === state.leagueId; })[0];
+    var title = (lg && lg.sport !== 1) ? ("دوري " + lg.name) : (s.displayName || "الترتيب");
+    head.appendChild(el("b", null, title));
+    box.appendChild(head);
+    box.appendChild(card);
+  }
+
+  /* ---------- extras (tv + article text, built by a scheduled job) ---------- */
+  var EXTRA = { tv: null, articles: null, loadingArticles: false, waiters: [] };
+
+  function loadTv() {
+    var url = "data/tv.json?h=" + Math.floor(Date.now() / 1800000);
+    fetch(url, { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.json();
+    }).then(function (d) { EXTRA.tv = d; }).catch(function () { });
+  }
+
+  function tvFor(gameId) {
+    if (!EXTRA.tv || !EXTRA.tv.matches) return null;
+    return EXTRA.tv.matches[String(gameId)] || null;
+  }
+
+  function loadArticles(cb) {
+    if (EXTRA.articles) { cb(EXTRA.articles); return; }
+    EXTRA.waiters.push(cb);
+    if (EXTRA.loadingArticles) return;
+    EXTRA.loadingArticles = true;
+    var url = "data/articles.json?h=" + Math.floor(Date.now() / 1800000);
+    fetch(url, { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.json();
+    }).then(function (d) {
+      EXTRA.articles = d.articles || {};
+    }).catch(function () {
+      EXTRA.articles = {};
+    }).then(function () {
+      EXTRA.loadingArticles = false;
+      var w = EXTRA.waiters.slice();
+      EXTRA.waiters = [];
+      w.forEach(function (f) { try { f(EXTRA.articles); } catch (e) { } });
+    });
+  }
+
+  function articleFor(slug, cb) {
+    loadArticles(function (all) { cb(all[slug] || ""); });
+  }
+
+  /* ---------- news ---------- */
+  function newsFromScores() {
+    var comps = ["", "7", "11", "17", "25", "35", "552", "649"];
+    return Promise.all(comps.map(function (c) {
+      var url = API + "news/?" + Q + (c ? "&competitions=" + c : "");
+      return getJSON(url).then(function (d) { return (d.news || []).map(function (n) {
+        n._src = "365";
+        return n;
+      }); }).catch(function () { return []; });
+    })).then(function (arrs) {
+      var all = [];
+      arrs.forEach(function (a) { all = all.concat(a); });
+      return all;
+    });
+  }
+
+  function rssNews(feed, label) {
+    var u = "https://api.rss2json.com/v1/api.json?count=10&rss_url=" + encodeURIComponent(feed);
+    return getJSON(u).then(function (d) {
+      if (d.status !== "ok") return [];
+      return (d.items || []).map(function (i) {
+        return { title: i.title, url: i.link, publishDate: i.pubDate, image: i.thumbnail, _src: label, _desc: stripTags(i.description || ""), _html: i.content || "" };
+      });
+    }).catch(function () { return []; });
+  }
+
+  function cleanTitle(t) {
+    var s = String(t == null ? "" : t);
+    s = s.replace(/\s*[-–—|]\s*(365Scores|Goal\.com|Sport360.*)$/i, "");
+    s = s.replace(/(?:لـ\s*)?365\s*scores?/gi, "");
+    s = s.replace(/\bGoal\.com\b/gi, "");
+    s = s.replace(/فيلجول|في الجول(?![\u0621-\u064A])/g, "");
+    s = s.replace(/يلا كورة(?![\u0621-\u064A])/g, "");
+    s = s.replace(/\s*[-–—|]\s*$/, "");
+    s = s.replace(/\s+([.،,:؛])/g, "$1");
+    s = s.replace(/\s{2,}/g, " ").trim();
+    return s;
+  }
+
+  function loadNews(force) {
+    var box = $("newsList");
+    if (!force && state.news && Date.now() - state.newsAt < 10 * 60 * 1000) {
+      renderNews(state.news);
+      return;
+    }
+    box.innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+    Promise.all([
+      newsFromScores(),
+      rssNews("https://arabic.sport360.com/rss", "سبورت 360")
+    ]).then(function (r) {
+      var seen = {}, items = [];
+      r[0].concat(r[1]).forEach(function (n) {
+        if (!n || !n.title) return;
+        n.title = cleanTitle(n.title);
+        var key = String(n.title).trim().slice(0, 60);
+        if (seen[key]) return;
+        seen[key] = 1;
+        items.push(n);
+      });
+      items.sort(function (a, b) { return new Date(b.publishDate || 0) - new Date(a.publishDate || 0); });
+      items = items.slice(0, 25);
+      state.news = items;
+      state.newsAt = Date.now();
+      renderNews(items);
+      saveCache("news", "list", items.slice(0, 25).map(function (n) {
+        return { title: n.title, url: n.url, image: n.image, publishDate: n.publishDate };
+      }));
+      hideOfflineNote();
+      loadArticles(function () { });
+    }).catch(function () {
+      var cached = loadCache("news", "list");
+      if (cached && cached.d && cached.d.length) {
+        renderNews(cached.d);
+        showOfflineNote(cached.t);
+        return;
+      }
+      box.innerHTML = "";
+      box.appendChild(el("div", "state", "الأخبار مش راضية تيجي دلوقتي، جرب بعد شوية."));
+    });
+  }
+
+  function renderNews(items) {
+    var box = $("newsList");
+    box.innerHTML = "";
+    if (!items || !items.length) {
+      box.appendChild(el("div", "state", navigator.onLine === false
+        ? "مفيش نت دلوقتي. اتأكد من الاتصال وجرب تاني."
+        : "مفيش أخبار متاحة دلوقتي."));
+      return;
+    }
+    items.forEach(function (n) {
+      var a = el("a", "news");
+      a.href = n.url || "#";
+      a.onclick = function (e) { e.preventDefault(); openReader(n); };
+      if (n.image) {
+        var img = el("img");
+        img.src = n.image;
+        img.loading = "lazy";
+        img.onerror = function () { img.remove(); };
+        a.appendChild(img);
+      }
+      a.appendChild(el("b", null, n.title));
+      var meta = ago(n.publishDate);
+      a.appendChild(el("small", null, meta));
+      box.appendChild(a);
+    });
+  }
+
+  /* ---------- in-app news reader ---------- */
+  var readerState = { open: false, cache: {} };
+
+  function stripTags(html) {
+    var d = document.createElement("div");
+    d.innerHTML = String(html || "");
+    return (d.textContent || "").replace(/\s+/g, " ").trim();
+  }
+
+  function escHtml(t) {
+    return String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function mdInline(t) {
+    return escHtml(t)
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/\*\*([^*]+)\*\*/g, "$1")
+      .replace(/(^|\s)\*([^*]+)\*/g, "$1$2")
+      .replace(/`([^`]+)`/g, "$1");
+  }
+
+  function mdToHtml(md) {
+    var lines = String(md || "").split("\n");
+    var i = lines.findIndex(function (l) { return /^Markdown Content:/.test(l); });
+    if (i >= 0) lines = lines.slice(i + 1);
+    var out = [], para = [];
+    function flush() { if (para.length) { out.push("<p>" + para.join(" ") + "</p>"); para = []; } }
+    lines.forEach(function (raw) {
+      var l = raw.trim();
+      if (!l) { flush(); return; }
+      if (/^!\[/.test(l)) { flush(); return; }
+      if (/^\|/.test(l)) { flush(); return; }
+      if (/^[-*_]{3,}$/.test(l)) { flush(); return; }
+      if (/^(Title|URL Source|Published Time|Markdown Content):/.test(l)) { flush(); return; }
+      if (/^\[\d+\]/.test(l)) { flush(); return; }
+      if (/^#{1,6}\s/.test(l)) { flush(); out.push("<h3>" + mdInline(l.replace(/^#{1,6}\s+/, "")) + "</h3>"); return; }
+      para.push(mdInline(l));
+    });
+    flush();
+    return out.join("");
+  }
+
+  var KEEP = { P: 1, BR: 1, STRONG: 1, B: 1, EM: 1, I: 1, H2: 1, H3: 1, H4: 1, UL: 1, OL: 1, LI: 1, BLOCKQUOTE: 1, FIGURE: 1, FIGCAPTION: 1, IMG: 1, A: 1 };
+
+  function sanitize(html) {
+    var src = document.createElement("div");
+    src.innerHTML = String(html || "");
+    var out = document.createElement("div");
+    (function walk(from, to) {
+      Array.prototype.forEach.call(from.childNodes, function (node) {
+        if (node.nodeType === 3) {
+          var t = node.nodeValue.replace(/\s+/g, " ");
+          if (t.trim()) to.appendChild(document.createTextNode(t));
+          return;
+        }
+        if (node.nodeType !== 1) return;
+        var tag = node.tagName;
+        if (!KEEP[tag]) { walk(node, to); return; }
+        var clean = document.createElement(tag.toLowerCase());
+        if (tag === "A") {
+          clean.href = node.getAttribute("href") || "#";
+          clean.target = "_blank";
+          clean.rel = "noopener";
+        }
+        if (tag === "IMG") {
+          var s2 = node.getAttribute("src") || node.getAttribute("data-src") || "";
+          if (!/^https?:/i.test(s2)) return;
+          clean.src = s2;
+          clean.loading = "lazy";
+          clean.alt = node.getAttribute("alt") || "";
+        }
+        to.appendChild(clean);
+        walk(node, clean);
+      });
+    })(src, out);
+    return out.innerHTML;
+  }
+
+  function toParagraphs(text) {
+    var out = [];
+    String(text || "").split(/\n+/).forEach(function (block) {
+      block = block.replace(/\s+/g, " ").trim();
+      if (!block) return;
+      if (block.length <= 420) { out.push(block); return; }
+      var parts = block.split(/([.!?؟]+)\s+/), buf = "";
+      for (var i = 0; i < parts.length; i += 2) {
+        var sent = parts[i] + (parts[i + 1] || "");
+        if (!sent.trim()) continue;
+        if ((buf + " " + sent).trim().length > 420) { if (buf) out.push(buf.trim()); buf = sent; }
+        else buf = buf ? buf + " " + sent : sent;
+      }
+      if (buf.trim()) out.push(buf.trim());
+    });
+    return out;
+  }
+
+  function articleSlug(url) {
+    try {
+      var m = new URL(url).pathname.match(/\/news\/magazine\/([^/]+)\/?$/);
+      return m ? decodeURIComponent(m[1]) : "";
+    } catch (e) { return ""; }
+  }
+
+  function fetch365Body(n) {
+    var slug = articleSlug(n.url || "");
+    if (!slug) return Promise.reject(new Error("no slug"));
+    var api = "https://www.365scores.com/ar/news/magazine/wp-json/wp/v2/posts?per_page=1&_fields=content,title&slug=" + encodeURIComponent(slug);
+    return fetch("https://api.allorigins.win/raw?url=" + encodeURIComponent(api))
+      .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
+      .then(function (arr) {
+        if (!arr || !arr.length || !arr[0].content) throw new Error("none");
+        return arr[0].content.rendered || "";
+      });
+  }
+
+  function articleHtml(n) {
+    var html = n._html ? sanitize(n._html) : "";
+    if (!html.replace(/<[^>]+>/g, "").trim()) return "";
+    if (!/<(p|h2|h3|h4|li|blockquote)\b/i.test(html)) {
+      var tmp = document.createElement("div");
+      tmp.innerHTML = html;
+      html = toParagraphs(tmp.textContent || "").map(function (t) {
+        return "<p>" + escHtml(t) + "</p>";
+      }).join("");
+    }
+    var textLen = html.replace(/<[^>]+>/g, "").trim().length;
+    if (textLen < 120) return "";
+    return html;
+  }
+
+  function openReader(n) {
+    var token = (readerState.token = (readerState.token || 0) + 1);
+    function live() { return readerState.open && readerState.token === token; }
+    var r = $("reader");
+    $("rdSrc").textContent = "";
+    $("rdSrc").style.display = "none";
+    var orig = $("rdOrig");
+    orig.href = n.url || "#";
+    orig.style.display = n.url ? "" : "none";
+    var body = $("rdBody");
+    body.innerHTML = "";
+    if (n.image) {
+      var im = el("img");
+      im.src = n.image;
+      im.onerror = function () { im.remove(); };
+      body.appendChild(im);
+    }
+    body.appendChild(el("div", "rd-title", n.title || ""));
+    body.appendChild(el("div", "rd-meta", ago(n.publishDate)));
+    var art = el("div", "rd-art");
+    body.appendChild(art);
+    r.classList.remove("hidden");
+    r.scrollTop = 0;
+    document.body.style.overflow = "hidden";
+    readerState.open = true;
+    try { history.pushState({ reader: 1 }, ""); } catch (e) { }
+
+    var full = articleHtml(n);
+    if (full) { art.innerHTML = full; return; }
+    if (n._src !== "365") { fallback(); return; }
+
+    var slug = articleSlug(n.url || "");
+    if (!slug) { fallback(); return; }
+
+    art.innerHTML = '<div class="skel"></div><div class="skel"></div>';
+    var shown = false;
+    var guard = setTimeout(function () {
+      if (!shown && live()) { shown = true; fallback(); }
+    }, 4000);
+
+    articleFor(slug, function (html) {
+      if (!live()) return;
+      var clean = html ? articleHtml({ _html: html }) : "";
+      if (clean) {
+        clearTimeout(guard);
+        shown = true;
+        art.innerHTML = clean;
+        return;
+      }
+      // not in the repo copy yet: show the way out immediately
+      shown = true;
+      clearTimeout(guard);
+      fallback();
+      // and quietly try one more route; if it lands, swap the text in
+      fetch365Body(n).then(function (raw) {
+        var h2 = articleHtml({ _html: raw });
+        if (h2 && live()) { art.innerHTML = h2; }
+      }).catch(function () { });
+    });
+
+    function fallback() {
+      if (!live()) return;
+      art.innerHTML = "";
+      if (n._desc) art.appendChild(el("p", null, n._desc));
+      if (n.url) {
+        var btn = el("a", "rd-cta", "افتح المقال الأصلي");
+        btn.href = n.url;
+        btn.target = "_blank";
+        btn.rel = "noopener";
+        art.appendChild(btn);
+      }
+    }
+  }
+
+  function closeReader(fromPop) {
+    if (!readerState.open) return;
+    readerState.open = false;
+    $("reader").classList.add("hidden");
+    document.body.style.overflow = "";
+    if (!fromPop) { try { history.back(); } catch (e) { } }
+  }
+
+  /* ---------- share card ---------- */
+  var SHARE_URL = "ahme2345670-design.github.io/matach";
+
+  function fitText(ctx, text, max, size, weight) {
+    var s2 = size;
+    do {
+      ctx.font = (weight || 800) + " " + s2 + "px system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif";
+      if (ctx.measureText(text).width <= max) break;
+      s2 -= 4;
+    } while (s2 > 26);
+    return s2;
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function renderShareCard(spec) {
+    var W = 1080, H = 1920;
+    var cv = document.createElement("canvas");
+    cv.width = W; cv.height = H;
+    var c = cv.getContext("2d");
+    var F = "system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif";
+
+    var g1 = c.createLinearGradient(0, 0, 0, H);
+    g1.addColorStop(0, "#0d1721");
+    g1.addColorStop(0.55, "#0b1118");
+    g1.addColorStop(1, "#0a1a12");
+    c.fillStyle = g1; c.fillRect(0, 0, W, H);
+    var glow = c.createRadialGradient(W * 0.5, 260, 40, W * 0.5, 260, 720);
+    glow.addColorStop(0, "rgba(34,197,94,.20)");
+    glow.addColorStop(1, "rgba(34,197,94,0)");
+    c.fillStyle = glow; c.fillRect(0, 0, W, 900);
+
+    c.textBaseline = "alphabetic";
+
+    // brand
+    c.direction = "rtl"; c.textAlign = "right";
+    c.fillStyle = "#22c55e";
+    c.beginPath(); c.arc(W - 96, 130, 34, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#04140a";
+    c.beginPath(); c.arc(W - 96, 130, 14, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#f3f6fa";
+    c.font = "800 58px " + F;
+    c.fillText("الماتش", W - 150, 150);
+
+    if (spec.comp) {
+      c.fillStyle = "#93a3b8";
+      c.font = "700 32px " + F;
+      c.fillText(spec.comp, W - 96, 232);
+    }
+
+    // score card (vertical layout: home / score / away / status)
+    var cardH = 600;
+    var listLen = (spec.lines || []).length;
+    var blockH = cardH + (listLen ? 150 + 104 * Math.min(listLen, 6) : 0);
+    var cardY = 290 + Math.max(0, Math.round((H - 290 - 260 - blockH) * 0.45));
+    c.fillStyle = "rgba(18,27,38,.94)";
+    roundRect(c, 70, cardY, W - 140, cardH, 46); c.fill();
+    c.strokeStyle = "rgba(34,197,94,.35)"; c.lineWidth = 3; c.stroke();
+
+    c.textAlign = "center";
+    c.fillStyle = "#f3f6fa";
+    fitText(c, spec.home || "—", W - 260, 54, 800);
+    c.fillText(spec.home || "—", W / 2, cardY + 130);
+
+    c.fillStyle = "#22c55e";
+    c.font = "900 150px " + F;
+    c.fillText(spec.score || "-", W / 2, cardY + 310);
+
+    c.fillStyle = "#f3f6fa";
+    fitText(c, spec.away || "—", W - 260, 54, 800);
+    c.fillText(spec.away || "—", W / 2, cardY + 425);
+
+    c.fillStyle = spec.live ? "#fca5a5" : "#93a3b8";
+    c.font = "800 34px " + F;
+    c.fillText(spec.status || "", W / 2, cardY + 510);
+
+    if (spec.subtitle) {
+      c.fillStyle = "#cfdae7";
+      c.font = "700 34px " + F;
+      c.fillText(spec.subtitle, W / 2, cardY + 560);
+    }
+
+    // list
+    var list = spec.lines || [];
+    var y = cardY + cardH + 96;
+    if (list.length) {
+      c.textAlign = "right";
+      c.fillStyle = "#93a3b8";
+      c.font = "800 34px " + F;
+      c.fillText(spec.listTitle || "", W - 92, y);
+      y += 54;
+      list.slice(0, 6).forEach(function (it) {
+        c.fillStyle = "rgba(22,33,46,.95)";
+        roundRect(c, 70, y - 46, W - 140, 92, 24); c.fill();
+        c.fillStyle = "#16a34a";
+        c.beginPath(); c.arc(W - 120, y, 9, 0, Math.PI * 2); c.fill();
+        c.direction = "rtl"; c.textAlign = "right";
+        c.fillStyle = "#f3f6fa";
+        fitText(c, it.main || "", 600, 38, 800);
+        c.fillText(it.main || "", W - 150, y + (it.sub ? 0 : 12));
+        if (it.sub) {
+          c.fillStyle = "#93a3b8";
+          c.font = "600 26px " + F;
+          c.fillText(it.sub, W - 150, y + 34);
+        }
+        if (it.min) {
+          c.direction = "ltr"; c.textAlign = "left";
+          c.fillStyle = "#93a3b8";
+          c.font = "800 30px " + F;
+          c.fillText(it.min, 116, y + 12);
+        }
+        y += 104;
+      });
+    }
+
+    // footer
+    c.direction = "rtl"; c.textAlign = "center";
+    c.fillStyle = "#8ef0b3";
+    c.font = "800 34px " + F;
+    c.fillText("تابع كل الماتشات لحظة بلحظة", W / 2, H - 176);
+    c.fillStyle = "#5f7186";
+    c.font = "600 30px " + F;
+    c.fillText(SHARE_URL, W / 2, H - 118);
+    return cv;
+  }
+
+  function shareCanvas(cv, text) {
+    var data;
+    try { data = cv.toDataURL("image/png"); } catch (e) { return false; }
+    if (window.ShareBridge && window.ShareBridge.shareImage) {
+      try { window.ShareBridge.shareImage(data, text || "الماتش"); return true; } catch (e) { }
+    }
+    try {
+      cv.toBlob(function (b) {
+        if (b && navigator.canShare && window.File) {
+          var f = new File([b], "matach.png", { type: "image/png" });
+          if (navigator.canShare({ files: [f] })) {
+            navigator.share({ files: [f], text: text }).catch(function () { });
+            return;
+          }
+        }
+        var a = document.createElement("a");
+        a.href = data; a.download = "matach.png";
+        document.body.appendChild(a); a.click(); a.remove();
+      }, "image/png");
+    } catch (e) { }
+    return true;
+  }
+
+  function matchShareSpec(g) {
+    var home = g.homeCompetitor || {}, away = g.awayCompetitor || {};
+    var byId = {};
+    (g.members || []).forEach(function (m) { if (m && m.id != null) byId[m.id] = m; });
+    var evs = (g.events || []).slice().sort(function (a, b) { return (a.gameTime || 0) - (b.gameTime || 0); });
+    var lines = [];
+    evs.forEach(function (e) {
+      var info = eventInfo(e);
+      if (!isGoalish(info.kind)) return;
+      var nm = (byId[e.playerId] || {}).name || "";
+      var parts = goalParts(e, byId, info).map(function (x) { return typeof x === "string" ? x : x.v; }).join("");
+      lines.push({ min: e.gameTimeDisplay || ((e.gameTime ? Math.floor(e.gameTime) : "") + "′"), main: nm, sub: parts });
+    });
+    var ended = g.statusGroup === 4;
+    return {
+      comp: g.competitionDisplayName || "",
+      home: home.name || "", away: away.name || "",
+      score: (home.score != null && away.score != null && home.score >= 0 && away.score >= 0)
+        ? fmt(home.score) + " - " + fmt(away.score) : "VS",
+      status: ended ? "انتهت" : ("مباشر" + (g.gameTime ? " " + Math.floor(g.gameTime) + "′" : "")),
+      live: !ended,
+      listTitle: lines.length ? "ملخص الأهداف" : "",
+      lines: lines
+    };
+  }
+
+  function shareMatchCard() {
+    var g = (liveState.data && liveState.data.game) || {};
+    if (!g.id) { alert("استنى الماتش يفتح الأول"); return; }
+    var home = g.homeCompetitor || {}, away = g.awayCompetitor || {};
+    var spec = matchShareSpec(g);
+    var txt = (home.name || "") + " " + ((home.score != null && away.score != null) ? (fmt(home.score) + "-" + fmt(away.score)) : "") + " " + (away.name || "") + " · الماتش";
+    shareCanvas(renderShareCard(spec), txt);
+  }
+
+  function sharePlayerCard() {
+    var a = playerState.current ? playerState.cache[playerState.current] : null;
+    if (!a) { alert("استنى بيانات اللاعب تتحمل"); return; }
+    var lines = [];
+    try {
+      var hl = a.highlightStats || [];
+      hl.slice(0, 5).forEach(function (s) {
+        if (!s || !s.name) return;
+        lines.push({ main: String(s.name), sub: "", min: String(s.value == null ? "" : s.value) });
+      });
+    } catch (e) { }
+    var cv = renderShareCard({
+      comp: (a.team || {}).name || "",
+      home: a.name || "", away: "",
+      score: "",
+      status: "",
+      subtitle: (a.position && a.position.name) ? a.position.name : "",
+      listTitle: lines.length ? "أرقام اللاعب" : "",
+      lines: lines
+    });
+    shareCanvas(cv, (a.name || "") + " · الماتش");
+  }
+
+  window.__renderShare = renderShareCard;
+  window.__matchSpec = matchShareSpec;
+
+  /* ---------- match detail sheet ---------- */
+  var sheetState = { open: false, gameId: null, cache: {}, view: "stats", game: null, lineupCache: {} };
+
+  function openSheet(g, compName) {
+    var home = g.homeCompetitor || {}, away = g.awayCompetitor || {};
+    sheetState.gameId = g.id;
+    $("sheetComp").textContent = compName || g.competitionDisplayName || "";
+    $("sheetHome").textContent = home.name || "—";
+    $("sheetAway").textContent = away.name || "—";
+    var hs = home.score, as = away.score;
+    if (hs != null && Number(hs) < 0) hs = null;
+    if (as != null && Number(as) < 0) as = null;
+    var st = statusOf(g);
+    var scEl = $("sheetScore");
+    scEl.innerHTML = "";
+    if (hs == null || as == null) { scEl.textContent = "VS"; }
+    else {
+      scEl.appendChild(el("span", null, fmt(hs)));
+      scEl.appendChild(el("span", "dash", "-"));
+      scEl.appendChild(el("span", null, fmt(as)));
+    }
+    $("sheetStatus").textContent = st === "live"
+      ? ("مباشر" + (g.gameTime ? " " + Math.floor(g.gameTime) + "′" : "") + (g.statusText && !/لم تبدأ|لم تبدا/.test(g.statusText) ? " · " + g.statusText : ""))
+      : st === "ended" ? "انتهت" : st === "off" ? (g.statusText || "مؤجلة") : hhmm(g.startTime);
+    $("sheetBody").innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+    $("sheet").classList.add("show");
+    $("sheetBackdrop").classList.add("show");
+    document.body.style.overflow = "hidden";
+    sheetState.open = true;
+    sheetState.game = g;
+    $("tabLineup").classList.add("hidden");
+    loadMatchInfo(g);
+    setSheetView("stats");
+    loadStats(g.id, home.id, away.id);
+    var isLive = statusOf(g) === "live";
+    $("tabLive").textContent = isLive ? "مباشر" : "الأهداف";
+    $("tabLive").classList.remove("hidden");
+    startLive(g);
+  }
+
+  function setSheetView(view) {
+    sheetState.view = view;
+    $("tabStats").classList.toggle("active", view === "stats");
+    $("tabLineup").classList.toggle("active", view === "lineup");
+    if (view === "lineup") loadLineups();
+    else if (view === "live") renderLive();
+    else if (sheetState.game) loadStats(sheetState.game.id, sheetState.game.homeCompetitor.id, sheetState.game.awayCompetitor.id);
+  }
+
+  function closeSheet() {
+    stopLive();
+    $("sheet").classList.remove("show");
+    $("sheetBackdrop").classList.remove("show");
+    document.body.style.overflow = "";
+    sheetState.open = false;
+  }
+
+  function loadStats(gameId, homeId, awayId) {
+    if (sheetState.cache[gameId]) { renderStats(sheetState.cache[gameId], homeId, awayId); return; }
+    var url = API + "game/stats/?" + Q + "&games=" + gameId;
+    getJSON(url).then(function (d) {
+      sheetState.cache[gameId] = d;
+      renderStats(d, homeId, awayId);
+    }).catch(function () {
+      if (sheetState.gameId !== gameId) return;
+      $("sheetBody").innerHTML = "";
+      var m = el("div", "sheet-msg", "الإحصائيات مش راضية تيجي. جرب تاني.");
+      var b = el("button", null, "جرب تاني");
+      b.onclick = function () { loadStats(gameId, homeId, awayId); };
+      m.appendChild(document.createElement("br"));
+      m.appendChild(b);
+      $("sheetBody").appendChild(m);
+    });
+  }
+
+  function renderStats(d, homeId, awayId) {
+    var stats = (d && d.statistics) || [];
+    var body = $("sheetBody");
+    body.innerHTML = "";
+    if (!stats.length) {
+      body.appendChild(el("div", "sheet-msg", "مفيش إحصائيات للماتش دا"));
+      return;
+    }
+    var pairs = {}, order = [];
+    stats.forEach(function (x) {
+      if (!x || !x.name) return;
+      var key = x.id + "|" + (x.categoryName || "") + "|" + x.name;
+      if (!pairs[key]) {
+        pairs[key] = { name: x.name, cat: x.categoryName || "", catOrder: x.categoryOrder == null ? -1 : x.categoryOrder, order: x.order == null ? 99 : x.order, home: null, away: null };
+        order.push(key);
+      }
+      var p = pairs[key];
+      var val = { v: x.value, pct: typeof x.valuePercentage === "number" ? x.valuePercentage : null };
+      if (x.competitorId === homeId) p.home = val;
+      else if (x.competitorId === awayId) p.away = val;
+      else if (!p.home) p.home = val;
+      else p.away = val;
+    });
+
+    var rows = order.map(function (k) { return pairs[k]; }).filter(function (r) {
+      return r.home || r.away;
+    });
+    if (!rows.length) {
+      body.appendChild(el("div", "sheet-msg", "مفيش إحصائيات للماتش دا"));
+      return;
+    }
+
+    var groups = {};
+    rows.forEach(function (r) {
+      var gk = r.cat || "__main";
+      (groups[gk] = groups[gk] || []).push(r);
+    });
+    var gk = Object.keys(groups).sort(function (a, b) {
+      var A = groups[a][0], B = groups[b][0];
+      if (a === "__main") return -1;
+      if (b === "__main") return 1;
+      return A.catOrder - B.catOrder;
+    });
+
+    gk.forEach(function (k) {
+      var g = groups[k].sort(function (a, b) { return a.order - b.order; });
+      var head = el("div", "stat-cat", k === "__main" ? "أرقام الماتش" : k);
+      body.appendChild(head);
+      g.forEach(function (r) {
+        var hp = r.home && r.home.pct, ap = r.away && r.away.pct;
+        var hShare = 0.5, aShare = 0.5;
+        if (typeof hp === "number" && typeof ap === "number" && (hp + ap) > 0) {
+          hShare = hp / (hp + ap); aShare = ap / (hp + ap);
+        } else {
+          var hn = parseFloat(String(r.home ? r.home.v : "").replace(/[^0-9.]/g, ""));
+          var an = parseFloat(String(r.away ? r.away.v : "").replace(/[^0-9.]/g, ""));
+          if (isFinite(hn) && isFinite(an) && (hn + an) > 0) { hShare = hn / (hn + an); aShare = an / (hn + an); }
+        }
+        var row = el("div", "stat-row");
+        var top = el("div", "stat-top");
+        top.appendChild(el("span", "sv home", r.home ? String(r.home.v) : "-"));
+        top.appendChild(el("span", "sn", r.name));
+        top.appendChild(el("span", "sv away", r.away ? String(r.away.v) : "-"));
+        row.appendChild(top);
+        var bar = el("div", "stat-bar");
+        var bh = el("i", "b-home"); bh.style.width = (hShare * 100).toFixed(1) + "%";
+        var ba = el("i", "b-away"); ba.style.width = (aShare * 100).toFixed(1) + "%";
+        bar.appendChild(bh); bar.appendChild(ba);
+        row.appendChild(bar);
+        body.appendChild(row);
+      });
+    });
+  }
+
+  /* ---------- minute-by-minute live ---------- */
+  var liveState = { timer: null, gameId: null, data: null, game: null };
+
+  function stopLive() {
+    if (liveState.timer) { clearInterval(liveState.timer); liveState.timer = null; }
+  }
+
+  function startLive(g) {
+    stopLive();
+    liveState.gameId = g.id;
+    liveState.data = null;
+    var homeId = (g.homeCompetitor || {}).id, awayId = (g.awayCompetitor || {}).id;
+    var url = API + "game/?" + Q + "&gameId=" + g.id + "&matchupId=" + homeId + "-" + awayId + "-" + g.competitionId;
+    function tick() {
+      if (!sheetState.open || sheetState.gameId !== g.id) { stopLive(); return; }
+      getJSON(url).then(function (d) {
+        if (sheetState.gameId !== g.id) return;
+        var before = lineupSig(liveState.game);
+        liveState.data = d;
+        liveState.game = (d && d.game) || null;
+        if (liveState.game) sheetState.lineupCache[g.id] = d;
+        applyMatchInfo(d);          // keeps the venue/channel chips and the lineup tab current
+        applyLive(d);
+        if (sheetState.view === "lineup" && before !== lineupSig(liveState.game)) renderPitch(d);
+      }).catch(function () { });
+    }
+    tick();
+    // keep refreshing while the sheet is open so a lineup published mid-view shows up
+    liveState.timer = setInterval(tick, statusOf(g) === "live" ? 25000 : 45000);
+  }
+
+  function applyLive(d) {
+    var g = (d && d.game) || {};
+    var home = g.homeCompetitor || {}, away = g.awayCompetitor || {};
+    var st = statusOf(g);
+    var hs = home.score, as = away.score;
+    if (hs != null && Number(hs) < 0) hs = null;
+    if (as != null && Number(as) < 0) as = null;
+    var scEl = $("sheetScore");
+    scEl.innerHTML = "";
+    if (st === "soon" || hs == null || as == null) scEl.textContent = "VS";
+    else {
+      scEl.appendChild(el("span", null, fmt(hs)));
+      scEl.appendChild(el("span", "dash", "-"));
+      scEl.appendChild(el("span", null, fmt(as)));
+    }
+    var mins = g.gameTime ? Math.floor(g.gameTime) + "′" : "";
+    $("sheetStatus").textContent = st === "ended"
+      ? "انتهت"
+      : st === "off"
+        ? (g.statusText || "مؤجلة")
+        : st === "soon"
+          ? (g.statusText || hhmm(g.startTime))
+          : "مباشر" + (mins ? " " + mins : "") + (g.statusText && !/لم تبدأ|لم تبدا/.test(g.statusText) ? " · " + g.statusText : "");
+    if (st === "ended" || st === "off") {
+      stopLive();
+      $("tabLive").textContent = "الأهداف";
+    }
+    // a live/goals tab with no events behind it is a dead button
+    if (!((g.events || []).length)) {
+      $("tabLive").classList.add("hidden");
+      if (sheetState.view === "live") setSheetView("stats");
+    } else if (sheetState.view === "live") {
+      renderLive();
+    }
+  }
+
+  function eventInfo(e) {
+    var et = e.eventType || {};
+    var id = et.id, st = et.subTypeId, sn = et.subTypeName || "";
+    if (id === 1) {
+      if (st === 3 || /جزاء/.test(sn)) return { cls: "goal", label: "جزاء", kind: "pen" };
+      if (st === 2 || /عكس/.test(sn)) return { cls: "goal", label: "هدف عكسي", kind: "own" };
+      return { cls: "goal", label: "هدف", kind: "goal" };
+    }
+    if (id === 6) return { cls: "goal", label: "جزاء مهدرة", kind: "penmiss" };
+    if (id === 3) return { cls: "red", label: "أحمر", kind: "red" };
+    if (id === 2) return { cls: "card", label: "أصفر", kind: "yellow" };
+    if (id === 1000) return { cls: "sub", label: "تبديل", kind: "sub" };
+    if (id === 11) return { cls: "sub", label: "ملغي", kind: "var" };
+    return { cls: "sub", label: et.name || "حدث", kind: "other" };
+  }
+
+  function evName(byId, id) {
+    var m = byId[id];
+    return (m && m.name) ? m.name : "";
+  }
+
+  // the feed gives the assister in extraPlayers for goals, the player going off for subs
+  function goalParts(e, byId, info) {
+    var parts = [];
+    if (info.kind === "pen") parts.push("ضربة جزاء · ", { t: "i", v: "مسجلة" });
+    else if (info.kind === "penmiss") parts.push("ضربة جزاء · ", { t: "i", v: "مهدرة" });
+    else if (info.kind === "own") parts.push("هدف عكسي");
+    var assist = (e.extraPlayers || []).map(function (pid) { return evName(byId, pid); }).filter(Boolean);
+    if (assist.length && info.kind !== "own") {
+      if (parts.length) parts.push(" · ");
+      parts.push("صناعة: ", { t: "b", v: assist[0] });
+    }
+    return parts;
+  }
+
+  function mkSub(parts, cls) {
+    var d = el("div", cls || "as");
+    parts.forEach(function (p) {
+      if (typeof p === "string") { d.appendChild(document.createTextNode(p)); return; }
+      d.appendChild(el(p.t === "b" ? "b" : "i", null, p.v));
+    });
+    return d;
+  }
+
+  function isGoalish(kind) {
+    return kind === "goal" || kind === "pen" || kind === "own" || kind === "penmiss";
+  }
+
+  function renderGoals(evs, byId, home, away) {
+    var goals = evs.filter(function (e) { return isGoalish(eventInfo(e).kind); })
+      .sort(function (a, b) { return (a.gameTime || 0) - (b.gameTime || 0); });
+    if (!goals.length) return null;
+    var box = el("div", "goals");
+    box.appendChild(el("div", "gt", "ملخص الأهداف"));
+    goals.forEach(function (e) {
+      var info = eventInfo(e);
+      var awaySide = !!(away && away.id != null && e.competitorId === away.id);
+      var row = el("div", "grow" + (awaySide ? " away" : ""));
+      row.appendChild(el("span", "gmin", e.gameTimeDisplay || (e.gameTime ? Math.floor(e.gameTime) + "′" : "")));
+      var txt = el("div", "gtxt");
+      var scorer = evName(byId, e.playerId) || "لاعب مش معروف";
+      txt.appendChild(el("div", "gname", scorer));
+      var parts = goalParts(e, byId, info);
+      if (parts.length) txt.appendChild(mkSub(parts, "gsub"));
+      row.appendChild(txt);
+      row.appendChild(el("span", "tm", awaySide ? (away.name || "") : (home.name || "")));
+      box.appendChild(row);
+    });
+    return box;
+  }
+
+  function renderLive() {
+    var body = $("sheetBody");
+    if (!liveState.data) {
+      body.innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+      return;
+    }
+    var g = liveState.data.game || {};
+    var home = g.homeCompetitor || {}, away = g.awayCompetitor || {};
+    var byId = {};
+    (g.members || []).forEach(function (m) { if (m && m.id != null) byId[m.id] = m; });
+    var ended = g.statusGroup === 4;
+    var evs = (g.events || []).slice().sort(function (a, b) {
+      var ga = a.gameTime || 0, gb = b.gameTime || 0;
+      if (gb !== ga) return gb - ga;
+      return (b.order || 0) - (a.order || 0);
+    });
+    body.innerHTML = "";
+    var head = el("div", "livehead");
+    if (!ended) head.appendChild(el("i"));
+    head.appendChild(el("span", null, ended ? "أحداث الماتش" : "دقيقة بدقيقة"));
+    head.appendChild(el("span", "min", g.gameTime ? Math.floor(g.gameTime) + "′" : ""));
+    body.appendChild(head);
+
+    if (!evs.length) {
+      $("tabLive").classList.add("hidden");
+      if (sheetState.view === "live") { setSheetView("stats"); }
+      return;
+    }
+    $("tabLive").classList.remove("hidden");
+    var summary = renderGoals(evs, byId, home, away);
+    if (summary) body.appendChild(summary);
+    var list = el("div", "timeline");
+    evs.forEach(function (e) {
+      var info = eventInfo(e);
+      var awaySide = !!(away && away.id != null && e.competitorId === away.id);
+      var row = el("div", "ev" + (awaySide ? " away" : ""));
+      row.appendChild(el("span", "min", e.gameTimeDisplay || (e.gameTime ? Math.floor(e.gameTime) + "′" : "")));
+      row.appendChild(el("span", "pill " + info.cls, info.label));
+      var txt = el("div", "txt");
+      var main = "", parts = [];
+      if (isGoalish(info.kind)) {
+        main = evName(byId, e.playerId) || "لاعب مش معروف";
+        parts = goalParts(e, byId, info);
+      } else if (info.kind === "sub") {
+        main = evName(byId, e.playerId) || "لاعب مش معروف";
+        var off = (e.extraPlayers || []).map(function (pid) { return evName(byId, pid); }).filter(Boolean)[0];
+        if (off) parts = ["خرج: ", { t: "b", v: off }];
+      } else {
+        main = evName(byId, e.playerId) || info.label;
+      }
+      txt.appendChild(el("div", "nm", main));
+      if (parts.length) txt.appendChild(mkSub(parts, "as"));
+      row.appendChild(txt);
+      row.appendChild(el("span", "tm", awaySide ? (away.name || "") : (home.name || "")));
+      list.appendChild(row);
+    });
+    body.appendChild(list);
+  }
+
+  /* ---------- lineups on a pitch ---------- */
+  function imgAthlete(id, version, cls) {
+    var im = el("img", cls || null);
+    im.src = "https://imagecache.365scores.com/image/upload/f_png,w_120,h_120,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png/v" + (version || 1) + "/Athletes/" + id;
+    im.loading = "lazy";
+    im.onerror = function () { im.style.visibility = "hidden"; };
+    return im;
+  }
+  function imgTeam(id, version) {
+    return "https://imagecache.365scores.com/image/upload/f_png,w_64,h_64,c_limit,q_auto:eco,dpr_2,d_Competitors:default1.png/v" + (version || 1) + "/Competitors/" + id;
+  }
+
+  // the feed ships a predicted lineup ("ليس مؤكد") for fixtures that have not
+  // been confirmed yet; only a confirmed lineup may reach the pitch
+  function hasRealLineup(g) {
+    if (!g) return false;
+    // a confirmed lineup may appear before kick-off, as soon as the clubs publish
+    // it; only a postponed/cancelled fixture never shows one
+    if (statusOf(g) === "off") return false;
+    var h = ((g.homeCompetitor || {}).lineups) || {};
+    var a = ((g.awayCompetitor || {}).lineups) || {};
+    if (h.isProbable === true || a.isProbable === true) return false;
+    if (/ليس مؤكد/.test(String(h.status || "")) || /ليس مؤكد/.test(String(a.status || ""))) return false;
+    var hm = h.members || [], am = a.members || [];
+    return !!(hm.length || am.length);
+  }
+
+  function lineupSig(g) {
+    if (!g) return "";
+    var h = ((g.homeCompetitor || {}).lineups) || {};
+    var a = ((g.awayCompetitor || {}).lineups) || {};
+    return [h.isProbable, h.status, (h.members || []).length,
+            a.isProbable, a.status, (a.members || []).length].join("|");
+  }
+
+  function applyMatchInfo(d) {
+    renderMatchInfo(d);
+    var g = (d && d.game) || {};
+    var ok = hasRealLineup(g);
+    $("tabLineup").classList.toggle("hidden", !ok);
+    if (!ok && sheetState.view === "lineup") setSheetView("stats");
+  }
+
+  function loadMatchInfo(g) {
+    var box = $("sheetInfo");
+    if (!box) return;
+    box.innerHTML = "";
+    if (sheetState.lineupCache[g.id]) { applyMatchInfo(sheetState.lineupCache[g.id]); return; }
+    var homeId = (g.homeCompetitor || {}).id, awayId = (g.awayCompetitor || {}).id;
+    var url = API + "game/?" + Q + "&gameId=" + g.id + "&matchupId=" + homeId + "-" + awayId + "-" + g.competitionId;
+    getJSON(url).then(function (d) {
+      if (!sheetState.lineupCache[g.id]) sheetState.lineupCache[g.id] = d;
+      if (sheetState.open && sheetState.gameId === g.id) applyMatchInfo(d);
+    }).catch(function () { });
+  }
+
+  function renderMatchInfo(d) {
+    var box = $("sheetInfo");
+    if (!box) return;
+    var g = (d && d.game) || {};
+    box.innerHTML = "";
+    function chip(label, val) {
+      var c = el("span", "chip");
+      c.appendChild(document.createTextNode(label + " "));
+      c.appendChild(el("b", null, val));
+      box.appendChild(c);
+    }
+    var tv = tvFor(g.id) || {};
+    var venue = ((g.venue || {}).name || "").trim();
+    var chans = (g.tvNetworks || []).map(function (t) { return (t.name || "").trim(); }).filter(Boolean);
+    if (!chans.length && tv.channel) chans = [tv.channel];
+    var ref = ((g.officials || [])[0] || {}).name || "";
+    if (venue) chip("الملعب", venue);
+    if (chans.length) chip("القناة الناقلة", chans.join(" · "));
+    if (tv.commentator) chip("المعلق", tv.commentator);
+    if (ref) chip("الحكم", ref);
+  }
+
+  function loadLineups() {
+    var g = sheetState.game;
+    var body = $("sheetBody");
+    if (!g) return;
+    if (sheetState.lineupCache[g.id]) { renderPitch(sheetState.lineupCache[g.id]); return; }
+    body.innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+    var homeId = (g.homeCompetitor || {}).id, awayId = (g.awayCompetitor || {}).id;
+    var url = API + "game/?" + Q + "&gameId=" + g.id + "&matchupId=" + homeId + "-" + awayId + "-" + g.competitionId;
+    getJSON(url).then(function (d) {
+      sheetState.lineupCache[g.id] = d;
+      renderPitch(d);
+    }).catch(function () {
+      if (sheetState.view !== "lineup") return;
+      body.innerHTML = "";
+      body.appendChild(el("div", "sheet-msg", "مفيش تشكيل متاح للماتش دا"));
+    });
+  }
+
+  function renderPitch(d) {
+    var g = (d && d.game) || {};
+    if (!hasRealLineup(g)) {
+      $("tabLineup").classList.add("hidden");
+      if (sheetState.view === "lineup") setSheetView("stats");
+      return;
+    }
+    var home = g.homeCompetitor || {}, away = g.awayCompetitor || {};
+    var byMember = {};
+    (g.members || []).forEach(function (m) { byMember[m.id] = m; });
+    var homeLU = home.lineups || {}, awayLU = away.lineups || {};
+    var homeMem = homeLU.members || [], awayMem = awayLU.members || [];
+    var body = $("sheetBody");
+    body.innerHTML = "";
+
+    if (!homeMem.length && !awayMem.length) {
+      body.appendChild(el("div", "sheet-msg", "مفيش تشكيل متاح للماتش دا"));
+      return;
+    }
+
+    var wrap = el("div", "pitch-wrap");
+    var pitch = el("div", "pitch");
+    ["line half", "line circle", "line box-top", "line box-bot"].forEach(function (cls) {
+      pitch.appendChild(el("div", cls));
+    });
+
+    var fl1 = el("div", "form-label", homeLU.formation || "");
+    fl1.style.bottom = "6px"; fl1.style.right = "8px";
+    var fl2 = el("div", "form-label", awayLU.formation || "");
+    fl2.style.top = "6px"; fl2.style.right = "8px";
+    pitch.appendChild(fl1); pitch.appendChild(fl2);
+
+    function place(members, isHome) {
+      var onPitch = members.filter(function (m) { return m.status === 1; });
+      var maxLine = 1;
+      onPitch.forEach(function (m) {
+        var l = (m.yardFormation || {}).line || 1;
+        if (l > maxLine) maxLine = l;
+      });
+      var span = 40;
+      var step = maxLine > 1 ? span / (maxLine - 1) : 0;
+      onPitch.forEach(function (m) {
+        var info = byMember[m.id] || {};
+        var yf = m.yardFormation || {};
+        var line = yf.line || 1;
+        var side = typeof yf.fieldSide === "number" ? yf.fieldSide : 50;
+        var y = isHome ? 94 - (line - 1) * step : 6 + (line - 1) * step;
+        var x = isHome ? side : 100 - side;
+        var p = el("div", "pl");
+        p.onclick = function (e) {
+          e.stopPropagation();
+          openPlayer(info.athleteId || m.id, info.shortName || info.name || "", isHome ? home.name : away.name);
+        };
+        p.style.left = Math.max(6, Math.min(94, x)) + "%";
+        p.style.top = Math.max(4, Math.min(96, y)) + "%";
+        if (info.jerseyNumStr) p.appendChild(el("span", "num", info.jerseyNumStr));
+        p.appendChild(imgAthlete(info.athleteId || m.id, info.imageVersion));
+        p.appendChild(el("div", "nm", info.shortName || info.name || ""));
+        p.title = info.name || "";
+        pitch.appendChild(p);
+      });
+    }
+    place(homeMem, true);
+    place(awayMem, false);
+    wrap.appendChild(pitch);
+    body.appendChild(wrap);
+
+    function bench(members, team, isHome) {
+      var subs = members.filter(function (m) { return m.status === 2; });
+      if (!subs.length) return;
+      var b = el("div", "bench");
+      b.appendChild(el("h4", null, "بدلاء " + (team.name || "")));
+      var ul = el("ul");
+      subs.forEach(function (m) {
+        var info = byMember[m.id] || {};
+        var li = el("li", null, (info.jerseyNumStr ? info.jerseyNumStr + " · " : "") + (info.name || ""));
+        ul.appendChild(li);
+      });
+      b.appendChild(ul);
+      body.appendChild(b);
+    }
+    bench(homeMem, home, true);
+    bench(awayMem, away, false);
+  }
+
+  /* ---------- favourites (local, no account) ---------- */
+  var FAV_KEY = "matach.favs.v1";
+  var SET_KEY = "matach.settings.v1";
+
+  function readJSON(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      var v = JSON.parse(raw);
+      return v == null ? fallback : v;
+    } catch (e) { return fallback; }
+  }
+  function writeJSON(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { }
+  }
+
+  var favs = readJSON(FAV_KEY, []);
+  if (!Array.isArray(favs)) favs = [];
+
+  var settings = readJSON(SET_KEY, { goals: true, kickoff: true });
+  if (typeof settings.goals !== "boolean") settings.goals = true;
+  if (typeof settings.kickoff !== "boolean") settings.kickoff = true;
+
+  function isFav(id) {
+    if (id == null) return false;
+    for (var i = 0; i < favs.length; i++) if (String(favs[i].id) === String(id)) return true;
+    return false;
+  }
+  function favTeam(id, name, color, imageVersion) {
+    if (id == null) return;
+    if (isFav(id)) {
+      favs = favs.filter(function (f) { return String(f.id) !== String(id); });
+    } else {
+      favs.push({ id: id, name: name || "", color: color || "", iv: imageVersion || null });
+    }
+    writeJSON(FAV_KEY, favs);
+    renderFavBar();
+    renderFilters();
+    if (state.tab === "matches") loadMatches(false);
+    updateTeamFavBtn();
+    pushFavouritesToNative();
+  }
+  function renderFavBar() {
+    var bar = $("favBar");
+    if (!bar) return;
+    bar.innerHTML = "";
+    if (!favs.length) { bar.classList.add("hidden"); return; }
+    bar.classList.remove("hidden");
+    favs.forEach(function (f) {
+      var b = el("button", "chip fchip");
+      var im = el("img");
+      im.src = imgTeam(f.id, f.iv);
+      im.alt = "";
+      im.onerror = function () { im.remove(); };
+      b.appendChild(im);
+      b.appendChild(el("span", null, f.name || "فريق"));
+      var rm = el("span", "rm", "✕");
+      rm.onclick = function (e) {
+        e.stopPropagation();
+        favTeam(f.id, f.name);
+      };
+      b.appendChild(rm);
+      b.onclick = function () { openTeam(f.id, f.name); };
+      bar.appendChild(b);
+    });
+  }
+  function updateTeamFavBtn() {
+    var b = $("teamFav");
+    if (!b) return;
+    var on = teamState.id != null && isFav(teamState.id);
+    b.textContent = on ? "★ متابع" : "☆ تابع";
+    b.classList.toggle("on", on);
+  }
+
+  /* the APK exposes a native bridge; the web page just keeps them locally */
+  function pushFavouritesToNative() {
+    try {
+      if (window.FavBridge && window.FavBridge.save) {
+        window.FavBridge.save(JSON.stringify({
+          teams: favs.map(function (f) { return { id: f.id, name: f.name }; }),
+          goals: !!settings.goals,
+          kickoff: !!settings.kickoff
+        }));
+      }
+    } catch (e) { }
+  }
+
+  /* ---------- settings sheet ---------- */
+  function openSettings() {
+    renderSettings();
+    $("setSheet").classList.add("show");
+    $("setBackdrop").classList.add("show");
+    document.body.style.overflow = "hidden";
+  }
+  function closeSettings() {
+    $("setSheet").classList.remove("show");
+    $("setBackdrop").classList.remove("show");
+    document.body.style.overflow = "";
+  }
+  function askNotificationPermission() {
+    try {
+      if (window.FavBridge && window.FavBridge.askNotifications) {
+        window.FavBridge.askNotifications();
+        return;
+      }
+    } catch (e) { }
+    try {
+      if (window.Notification && Notification.permission === "default") Notification.requestPermission();
+    } catch (e) { }
+  }
+  function renderSettings() {
+    var body = $("setBody");
+    if (!body) return;
+    body.innerHTML = "";
+
+    var head = el("div", "comp-head");
+    head.appendChild(el("b", null, "فرقي المفضلة"));
+    head.appendChild(el("span", null, favs.length + " فريق"));
+    body.appendChild(head);
+
+    if (!favs.length) {
+      body.appendChild(el("div", "sheet-msg", "لسه مضفتش فرق. افتح صفحة أي فريق ودوس «☆ تابع» وهتلاقي ماتشاته الأول هنا."));
+    } else {
+      favs.forEach(function (f) {
+        var row = el("div", "player-row");
+        var im = el("img");
+        im.src = imgTeam(f.id, f.iv);
+        im.alt = "";
+        im.onerror = function () { im.remove(); };
+        row.appendChild(im);
+        var info = el("div");
+        info.appendChild(el("div", "pn", f.name || "فريق"));
+        row.appendChild(info);
+        var x = el("button", "chip", "شيل");
+        x.style.marginRight = "auto";
+        x.onclick = function (e) { e.stopPropagation(); favTeam(f.id, f.name); renderSettings(); };
+        row.appendChild(x);
+        row.onclick = function () { closeSettings(); openTeam(f.id, f.name); };
+        body.appendChild(row);
+      });
+    }
+
+    var h2 = el("div", "comp-head");
+    h2.appendChild(el("b", null, "الإشعارات"));
+    body.appendChild(h2);
+
+    function toggleRow(label, sub, key) {
+      var row = el("div", "set-row");
+      var left = el("div");
+      left.appendChild(el("div", "lbl", label));
+      if (sub) left.appendChild(el("div", "sub", sub));
+      row.appendChild(left);
+      var sw = el("button", "sw" + (settings[key] ? " on" : ""));
+      sw.setAttribute("aria-label", label);
+      sw.onclick = function () {
+        settings[key] = !settings[key];
+        writeJSON(SET_KEY, settings);
+        sw.classList.toggle("on", settings[key]);
+        if (settings[key]) askNotificationPermission();
+        pushFavouritesToNative();
+        refreshWatch();
+      };
+      row.appendChild(sw);
+      body.appendChild(row);
+    }
+
+    toggleRow("إشعارات الأهداف", "لما فريق من فرقك يسجل", "goals");
+    toggleRow("إشعار بداية الماتش", "لما ماتش فريقك يبدأ", "kickoff");
+
+    body.appendChild(el("div", "set-note",
+      "الإشعارات دي بتشتغل من جوه التطبيق: وهو مفتوح أو في الخلفية بيفحص النتايج كل دقيقة. "
+      + "لو قفلت التطبيق خالص (سحبته من قائمة التشغيل) مفيش إشعارات هتوصلك، لأن ده محتاج سيرفر إشعارات مدفوع. "
+      + "على نسخة الويب التنبيه بيظهر جوه الصفحة بس."));
+  }
+
+  /* ---------- live watch: goals + kick-off ---------- */
+  var watchState = { seen: {}, timer: null, busy: false };
+
+  function notifSupported() {
+    try { return !!(window.FavBridge && window.FavBridge.notify); } catch (e) { return false; }
+  }
+  function pushNotification(title, body) {
+    try {
+      if (window.FavBridge && window.FavBridge.notify) { window.FavBridge.notify(title, body); return true; }
+    } catch (e) { }
+    try {
+      if (window.Notification && Notification.permission === "granted") {
+        new Notification(title, { body: body, icon: imgTeam(0, 1) });
+        return true;
+      }
+    } catch (e) { }
+    toast(title + " — " + body);
+    return false;
+  }
+  function toast(text) {
+    var t = el("div", "toast", text);
+    t.style.cssText = "position:fixed;bottom:78px;right:12px;left:12px;z-index:80;background:#16212e;"
+      + "border:1px solid rgba(34,197,94,.4);color:#e8f5ee;border-radius:12px;padding:11px 14px;"
+      + "font-size:0.82rem;font-weight:700;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.45)";
+    document.body.appendChild(t);
+    setTimeout(function () { t.remove(); }, 4200);
+  }
+
+  function watchTick() {
+    if (!favs.length) return;
+    if (!(settings.goals || settings.kickoff)) return;
+    if (watchState.busy) return;
+    watchState.busy = true;
+    var ids = favs.map(function (f) { return f.id; });
+    var d = apiDate(dayDate(0));
+    var url = API + "games/allscores/?" + Q + "&sports=1&startDate=" + encodeURIComponent(d) + "&endDate=" + encodeURIComponent(d);
+    getJSON(url).then(function (payload) {
+      (payload.games || []).forEach(function (g) {
+        var home = g.homeCompetitor || {}, away = g.awayCompetitor || {};
+        var mine = ids.indexOf(home.id) !== -1 || ids.indexOf(away.id) !== -1;
+        if (!mine) return;
+        var st = statusOf(g);
+        var key = String(g.id);
+        var label = (home.name || "") + " × " + (away.name || "");
+        var hs = Number(home.score), as = Number(away.score);
+        var score = (hs >= 0 && as >= 0) ? (hs + "-" + as) : "";
+
+        if (st === "live" && settings.goals) {
+          var prev = watchState.seen[key];
+          if (prev && prev.live && prev.score !== score && score) {
+            pushNotification("هدف! ⚽", label + " — " + score);
+          }
+        }
+        if (st === "live" && settings.kickoff) {
+          var p2 = watchState.seen[key];
+          if (p2 && !p2.live) pushNotification("الماتش بدأ", label);
+        }
+        watchState.seen[key] = { live: st === "live", score: score, st: st };
+      });
+    }).catch(function () { }).then(function () { watchState.busy = false; });
+  }
+  function refreshWatch() {
+    if (watchState.timer) { clearInterval(watchState.timer); watchState.timer = null; }
+    if (!favs.length || !(settings.goals || settings.kickoff)) return;
+    watchTick();
+    watchState.timer = setInterval(function () {
+      if (document.hidden) return;
+      watchTick();
+    }, 60000);
+  }
+
+  /* ---------- offline cache ---------- */
+  var CACHE_KEY = "matach.cache.v1";
+  var memCache = readJSON(CACHE_KEY, {});
+
+  function saveCache(kind, key, data) {
+    try {
+      memCache[kind + "|" + key] = { t: Date.now(), d: data };
+      var keys = Object.keys(memCache);
+      if (keys.length > 40) {
+        keys.sort(function (a, b) { return (memCache[a].t || 0) - (memCache[b].t || 0); });
+        while (keys.length > 40) { delete memCache[keys.shift()]; }
+      }
+      writeJSON(CACHE_KEY, memCache);
+    } catch (e) { }
+  }
+  function loadCache(kind, key) {
+    var c = memCache[kind + "|" + key];
+    if (!c) return null;
+    if (Date.now() - (c.t || 0) > 3 * 24 * 3600 * 1000) return null;
+    return c;
+  }
+  function showOfflineNote(ts) {
+    var n = $("offlineNote");
+    if (!n) return;
+    var when = ts ? new Date(ts).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Africa/Cairo" }) : "";
+    n.textContent = when
+      ? "مفيش نت دلوقتي — بتراجع آخر بيانات محفوظة الساعة " + when
+      : "مفيش نت دلوقتي — بتراجع آخر بيانات محفوظة";
+    n.classList.add("show");
+  }
+  function hideOfflineNote() {
+    var n = $("offlineNote");
+    if (n) n.classList.remove("show");
+  }
+
+  /* ---------- team page ---------- */
+  var teamState = { open: false, cache: {}, id: null };
+
+  /* ---------- player page ---------- */
+  var playerState = { open: false, cache: {} };
+
+  function openPlayer(athleteId, fallbackName, teamName) {
+    if (!athleteId) return;
+    playerState.team = teamName || "";
+    var sheet = $("playerSheet");
+    $("playerName").textContent = fallbackName || "";
+    $("playerSub").textContent = "";
+    $("playerPhoto").innerHTML = "";
+    $("playerBody").innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+    sheet.classList.add("show");
+    $("playerBackdrop").classList.add("show");
+    document.body.style.overflow = "hidden";
+    playerState.open = true;
+    playerState.current = athleteId;
+
+    if (playerState.cache[athleteId]) { renderPlayer(playerState.cache[athleteId]); return; }
+    var url = API + "athletes/?" + Q + "&athletes=" + athleteId + "&fullDetails=true";
+    getJSON(url).then(function (d) {
+      var a = (d.athletes || [])[0];
+      if (!a) throw new Error("no athlete");
+      playerState.cache[athleteId] = a;
+      if (playerState.open && playerState.current === athleteId) renderPlayer(a);
+    }).catch(function () {
+      if (!playerState.open) return;
+      $("playerBody").innerHTML = "";
+      $("playerBody").appendChild(el("div", "sheet-msg", "بيانات اللاعب مش راضية تيجي. جرب تاني."));
+    });
+  }
+
+  function closePlayer() {
+    $("playerSheet").classList.remove("show");
+    $("playerBackdrop").classList.remove("show");
+    document.body.style.overflow = "";
+    playerState.open = false;
+  }
+
+  function renderPlayer(a) {
+    var photo = $("playerPhoto");
+    photo.innerHTML = "";
+    photo.appendChild(imgAthlete(a.id, a.imageVersion));
+    $("playerName").textContent = a.name || "";
+    var bits = [];
+    if (a.jerseyNumStr) bits.push("#" + a.jerseyNumStr);
+    if (a.position && a.position.name) bits.push(a.position.name);
+    if (playerState.team) bits.push(playerState.team);
+    if (a.age) bits.push(a.age + " سنة");
+    if (a.nationalityName) bits.push(a.nationalityName);
+    $("playerSub").textContent = bits.join(" · ");
+
+    var body = $("playerBody");
+    body.innerHTML = "";
+
+    var comp = (a.highlightStats || [])[0] || null;
+    if (comp) {
+      var head = el("div", "psec");
+      var h4 = el("h4", null, (comp.name || "") + " · الموسم الحالي");
+      body.appendChild(h4);
+      var stats = (comp.stats || []).slice().sort(function (x, y) { return (x.order || 0) - (y.order || 0); });
+      var main = stats.filter(function (st) { return (st.order || 99) <= 6; });
+      var grid = el("div", "pstats");
+      main.forEach(function (st) {
+        var box = el("div", "pstat");
+        box.appendChild(el("b", null, String(st.value)));
+        box.appendChild(el("span", null, st.name || ""));
+        grid.appendChild(box);
+      });
+      if (grid.children.length) body.appendChild(grid);
+      var extra = stats.filter(function (st) { return (st.order || 99) > 6; });
+      if (extra.length) {
+        var sec = el("div", "psec");
+        sec.appendChild(el("h4", null, "أرقام تفصيلية"));
+        var g2 = el("div", "pstats");
+        extra.forEach(function (st) {
+          var box = el("div", "pstat");
+          box.appendChild(el("b", null, String(st.value)));
+          box.appendChild(el("span", null, st.name || ""));
+          g2.appendChild(box);
+        });
+        sec.appendChild(g2);
+        body.appendChild(sec);
+      }
+    }
+
+    var games = ((a.lastMatches || {}).games || []).map(function (x) { return x.game || x; }).filter(Boolean);
+    if (games.length) {
+      var sec2 = el("div", "psec");
+      sec2.appendChild(el("h4", null, "ماتشات الموسم"));
+      games.slice(0, 10).forEach(function (g) {
+        var home = g.homeCompetitor || {}, away = g.awayCompetitor || {};
+        var row = el("div", "pm");
+        row.appendChild(el("span", "d", shortDate(g.startTime)));
+        row.appendChild(el("span", "t", (home.name || "") + " × " + (away.name || "")));
+        var hs = home.score, as = away.score;
+        row.appendChild(el("span", "s", (hs == null || as == null) ? "-" : fmt(hs) + "-" + fmt(as)));
+        sec2.appendChild(row);
+      });
+      body.appendChild(sec2);
+    }
+
+    if (!comp && !games.length) {
+      body.appendChild(el("div", "sheet-msg", "مفيش إحصائيات متاحة للاعب دا دلوقتي."));
+    }
+  }
+
+  function openTeam(id, fallbackName) {
+    teamState.id = id;
+    updateTeamFavBtn();
+    $("teamName").textContent = fallbackName || "";
+    $("teamSub").textContent = "";
+    $("teamCrest").src = imgTeam(id, 1);
+    $("teamBody").innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+    $("teamSheet").classList.add("show");
+    $("teamBackdrop").classList.add("show");
+    document.body.style.overflow = "hidden";
+    teamState.open = true;
+
+    if (teamState.cache[id]) { renderTeam(teamState.cache[id]); return; }
+    var u1 = API + "competitors/?" + Q + "&competitors=" + id;
+    var u2 = API + "squads/?" + Q + "&competitors=" + id;
+    var u3 = API + "games/current/?" + Q + "&competitors=" + id + "&showOdds=false";
+    Promise.all([
+      getJSON(u1).catch(function () { return {}; }),
+      getJSON(u2).catch(function () { return {}; }),
+      getJSON(u3).catch(function () { return {}; })
+    ])
+      .then(function (r) {
+        var data = { team: (r[0].competitors || [])[0] || null, squad: (r[1].squads || [])[0] || null, countries: r[0].countries || [], games: r[2].games || [] };
+        teamState.cache[id] = data;
+        renderTeam(data);
+      }).catch(function () {
+        $("teamBody").innerHTML = "";
+        $("teamBody").appendChild(el("div", "sheet-msg", "بيانات الفريق مش راضية تيجي. جرب تاني."));
+      });
+  }
+
+  function closeTeam() {
+    $("teamSheet").classList.remove("show");
+    $("teamBackdrop").classList.remove("show");
+    document.body.style.overflow = "";
+    teamState.open = false;
+  }
+
+  function shortDate(iso) {
+    try {
+      var d = new Date(iso);
+      return d.getDate() + " " + AR_MONTHS[d.getMonth()];
+    } catch (e) { return ""; }
+  }
+
+  function teamGamesBlock(games, teamId) {
+    var block = el("div", "pos-block");
+    block.appendChild(el("h4", null, "ماتشات الفريق"));
+    games.slice(0, 12).forEach(function (g) {
+      var st = statusOf(g);
+      var home = g.homeCompetitor || {}, away = g.awayCompetitor || {};
+      var row = el("div", "tg");
+      var top = el("div", "tg-top");
+      top.appendChild(el("span", null, shortDate(g.startTime)));
+      top.appendChild(el("span", null, g.competitionDisplayName || ""));
+      row.appendChild(top);
+
+      var body = el("div", "tg-body");
+      var h = el("span", "tg-team", home.name || "—");
+      var a = el("span", "tg-team away", away.name || "—");
+      var sc;
+      var hs = home.score, as = away.score;
+      if (hs != null && Number(hs) < 0) hs = null;
+      if (as != null && Number(as) < 0) as = null;
+      if (st === "live") {
+        sc = el("span", "tg-sc live");
+        sc.textContent = "مباشر";
+      } else if (st === "ended" && hs != null && as != null) {
+        sc = el("span", "tg-sc");
+        sc.appendChild(el("span", null, fmt(hs)));
+        sc.appendChild(el("span", "dash", "-"));
+        sc.appendChild(el("span", null, fmt(as)));
+      } else {
+        sc = el("span", "tg-sc soon", hhmm(g.startTime));
+      }
+      body.appendChild(h);
+      body.appendChild(sc);
+      body.appendChild(a);
+      row.appendChild(body);
+      row.onclick = function () { closeTeam(); openSheet(g, g.competitionDisplayName || ""); };
+      block.appendChild(row);
+    });
+    return block;
+  }
+
+  function renderTeam(data) {
+    var t = data.team || {}, sq = data.squad || {};
+    var body = $("teamBody");
+    body.innerHTML = "";
+    $("teamName").textContent = t.name || $("teamName").textContent || "الفريق";
+    $("teamCrest").src = imgTeam(t.id || 0, t.imageVersion);
+    var ctry = (data.countries || []).filter(function (c) { return c.id === t.countryId; })[0];
+    $("teamSub").textContent = ctry ? ctry.name : "";
+
+    var athletes = (sq.athletes || []).slice();
+    var positions = (sq.positions || []).slice();
+    var posById = {};
+    positions.forEach(function (p) { posById[p.id] = p; });
+
+    var coach = athletes.filter(function (a) {
+      var fp = a.formationPosition || {};
+      return (a.position && a.position.id === 0) || /مدرب|Coach/i.test(fp.name || "");
+    })[0];
+
+    if (coach) {
+      var c = el("div", "coach");
+      c.appendChild(imgAthlete(coach.id, coach.imageVersion));
+      var cd = el("div");
+      cd.appendChild(el("div", "cn", coach.name || ""));
+      cd.appendChild(el("div", "cr", "المدرب"));
+      c.appendChild(cd);
+      body.appendChild(c);
+    }
+
+    if ((data.games || []).length) body.appendChild(teamGamesBlock(data.games, t.id));
+
+    var players = athletes.filter(function (a) { return a !== coach && !(a.position && a.position.id === 0); });
+    if (!players.length && !coach) {
+      body.appendChild(el("div", "sheet-msg", "مفيش قائمة لاعبين متاحة للفريق دا"));
+      return;
+    }
+
+    var groups = {};
+    players.forEach(function (a) {
+      var pid = (a.position && a.position.id) || 99;
+      (groups[pid] = groups[pid] || []).push(a);
+    });
+    Object.keys(groups).sort(function (a, b) { return Number(a) - Number(b); }).forEach(function (pid) {
+      var p = posById[pid] || { title: "لاعبين" };
+      var block = el("div", "pos-block");
+      block.appendChild(el("h4", null, p.title || p.name || "لاعبين"));
+      groups[pid].forEach(function (a) {
+        var row = el("div", "player-row");
+        row.onclick = function () { openPlayer(a.id, a.name || "", t.name || ""); };
+        row.appendChild(imgAthlete(a.id, a.imageVersion));
+        var info = el("div");
+        info.appendChild(el("div", "pn", a.name || ""));
+        var fp = (a.formationPosition || {}).name || "";
+        if (fp) info.appendChild(el("div", "pp", fp));
+        row.appendChild(info);
+        block.appendChild(row);
+      });
+      body.appendChild(block);
+    });
+  }
+
+  /* ---------- tabs ---------- */
+  function setTab(tab) {
+    state.tab = tab;
+    ["matches", "table", "news"].forEach(function (t) {
+      $("tab-" + t).classList.toggle("hidden", t !== tab);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".bottomnav button"), function (b) {
+      b.classList.toggle("active", b.getAttribute("data-tab") === tab);
+    });
+    if (tab === "matches") loadMatches(false);
+    if (tab === "table") loadStandings(state.leagueId);
+    if (tab === "news") loadNews(false);
+  }
+
+  /* ---------- wiring ---------- */
+  Array.prototype.forEach.call(document.querySelectorAll(".bottomnav button"), function (b) {
+    b.onclick = function () { setTab(b.getAttribute("data-tab")); };
+  });
+  $("sheetClose").onclick = closeSheet;
+  $("tabStats").onclick = function () { setSheetView("stats"); };
+  $("tabLineup").onclick = function () { setSheetView("lineup"); };
+  $("tabLive").onclick = function () { setSheetView("live"); };
+  if ($("sheetShare")) $("sheetShare").onclick = shareMatchCard;
+  if ($("playerShare")) $("playerShare").onclick = sharePlayerCard;
+  loadTv();
+  $("rdBack").onclick = function () { closeReader(false); };
+  window.addEventListener("popstate", function () { closeReader(true); });
+  $("teamFav").onclick = function () {
+    if (teamState.id == null) return;
+    var nm = $("teamName").textContent || "";
+    favTeam(teamState.id, nm);
+  };
+  $("bell").onclick = openSettings;
+  $("setClose").onclick = closeSettings;
+  $("setBackdrop").onclick = closeSettings;
+  $("teamClose").onclick = closeTeam;
+  $("teamBackdrop").onclick = closeTeam;
+  $("playerBackdrop").onclick = closePlayer;
+  $("playerClose").onclick = closePlayer;
+  $("sheetBackdrop").onclick = closeSheet;
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if (teamState.open) closeTeam();
+    else if (sheetState.open) closeSheet();
+  });
+  $("prevDay").onclick = function () { state.dayOffset -= 1; loadMatches(true); };
+  $("nextDay").onclick = function () { state.dayOffset += 1; loadMatches(true); };
+  $("refresh").onclick = function () {
+    var btn = $("refresh");
+    btn.classList.add("spin");
+    state.cache = {};
+    state.otherSportsLoaded = {};
+    state.standings = {};
+    state.news = null;
+    var done = function () { btn.classList.remove("spin"); };
+    if (state.tab === "matches") { loadMatches(true); setTimeout(done, 900); }
+    else if (state.tab === "table") { loadStandings(state.leagueId); setTimeout(done, 900); }
+    else { loadNews(true); setTimeout(done, 900); }
+  };
+
+  renderFilters();
+  renderFavBar();
+  renderLeagueChips();
+  pushFavouritesToNative();
+  refreshWatch();
+  setTab("matches");
+
+  window.addEventListener("online", function () { hideOfflineNote(); });
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) { hideOfflineNote(); watchTick(); }
+  });
+
+  // refresh live scores every 60s while the matches tab is open
+  setInterval(function () {
+    if (state.tab !== "matches" || document.hidden) return;
+    var d = apiDate(dayDate(state.dayOffset));
+    var payloads = [state.cache[d + "|1"], state.cache[d + "|8"], state.cache[d + "|2"], state.cache[d + "|5"]];
+    var hasLive = false;
+    payloads.forEach(function (p) {
+      if (!p) return;
+      (p.games || []).forEach(function (g) { if (g.statusGroup === 3) hasLive = true; });
+    });
+    if (hasLive) {
+      state.cache = {};
+      state.otherSportsLoaded = {};
+      loadMatches(false);
+    }
+  }, 60000);
+})();
+</script>
+</body>
+</html>
