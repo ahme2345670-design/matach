@@ -1796,8 +1796,9 @@
   // been confirmed yet; only a confirmed lineup may reach the pitch
   function hasRealLineup(g) {
     if (!g) return false;
-    var st = statusOf(g);
-    if (st !== "live" && st !== "ended") return false;
+    // a confirmed lineup may appear before kick-off, as soon as the clubs publish
+    // it; only a postponed/cancelled fixture never shows one
+    if (statusOf(g) === "off") return false;
     var h = ((g.homeCompetitor || {}).lineups) || {};
     var a = ((g.awayCompetitor || {}).lineups) || {};
     if (h.isProbable === true || a.isProbable === true) return false;
