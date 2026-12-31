@@ -1104,6 +1104,8 @@
   }
 
   function openReader(n) {
+    var token = (readerState.token = (readerState.token || 0) + 1);
+    function live() { return readerState.open && readerState.token === token; }
     var r = $("reader");
     $("rdSrc").textContent = (n._src === "365" ? "365Scores" : (n._src || ""));
     var orig = $("rdOrig");
@@ -1120,15 +1122,7 @@
     body.appendChild(el("div", "rd-title", n.title || ""));
     body.appendChild(el("div", "rd-meta", (n._src === "365" ? "365Scores" : (n._src || "")) + " · " + ago(n.publishDate)));
     var art = el("div", "rd-art");
-    art.innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
     body.appendChild(art);
-    var settled = false;
-    setTimeout(function () {
-      if (settled || !readerState.open) return;
-      if (!art.querySelector(".skel")) return;
-      settled = true;
-      fallback();
-    }, 6000);
     r.classList.remove("hidden");
     r.scrollTop = 0;
     document.body.style.overflow = "hidden";
@@ -1137,37 +1131,43 @@
 
     var full = articleHtml(n);
     if (full) { art.innerHTML = full; return; }
-    if (n._src === "365") {
-      var slug = articleSlug(n.url || "");
-      if (slug) {
-        articleFor(slug, function (html) {
-          if (!readerState.open || orig.href !== n.url) return;
-          var clean = html ? articleHtml({ _html: html }) : "";
-          if (clean) { art.innerHTML = clean; return; }
-          proxyThenFallback();
-        });
+    if (n._src !== "365") { fallback(); return; }
+
+    var slug = articleSlug(n.url || "");
+    if (!slug) { fallback(); return; }
+
+    art.innerHTML = '<div class="skel"></div><div class="skel"></div>';
+    var shown = false;
+    var guard = setTimeout(function () {
+      if (!shown && live()) { shown = true; fallback(); }
+    }, 4000);
+
+    articleFor(slug, function (html) {
+      if (!live()) return;
+      var clean = html ? articleHtml({ _html: html }) : "";
+      if (clean) {
+        clearTimeout(guard);
+        shown = true;
+        art.innerHTML = clean;
         return;
       }
-      proxyThenFallback();
-      return;
-    }
-    fallback();
-
-    function proxyThenFallback() {
+      // not in the repo copy yet: show the way out immediately
+      shown = true;
+      clearTimeout(guard);
+      fallback();
+      // and quietly try one more route; if it lands, swap the text in
       fetch365Body(n).then(function (raw) {
-        var html = articleHtml({ _html: raw });
-        if (!html) throw new Error("thin");
-        readerState.cache[n.url] = html;
-        if (readerState.open && orig.href === n.url) art.innerHTML = html;
-      }).catch(function () { fallback(); });
-    }
+        var h2 = articleHtml({ _html: raw });
+        if (h2 && live()) { art.innerHTML = h2; }
+      }).catch(function () { });
+    });
 
     function fallback() {
-      if (!readerState.open || orig.href !== n.url) return;
+      if (!live()) return;
       art.innerHTML = "";
-    if (n._desc) art.appendChild(el("p", null, n._desc));
+      if (n._desc) art.appendChild(el("p", null, n._desc));
       art.appendChild(el("p", "rd-fail", n.url
-        ? "مش قادرين نجيب نص المقال دلوقتي، والنص الكامل على صفحة المصدر."
+        ? "نص المقال مش متاح جوه التطبيق للحظة دي."
         : "مفيش تفاصيل إضافية للمقال ده."));
       if (n.url) {
         var btn = el("a", "rd-cta", "افتح المقال على المصدر");
