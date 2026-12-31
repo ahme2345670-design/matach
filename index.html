@@ -932,6 +932,19 @@
     }).catch(function () { return []; });
   }
 
+  function cleanTitle(t) {
+    var s = String(t == null ? "" : t);
+    s = s.replace(/\s*[-–—|]\s*(365Scores|Goal\.com|Sport360.*)$/i, "");
+    s = s.replace(/(?:لـ\s*)?365\s*scores?/gi, "");
+    s = s.replace(/\bGoal\.com\b/gi, "");
+    s = s.replace(/فيلجول|في الجول(?![\u0621-\u064A])/g, "");
+    s = s.replace(/يلا كورة(?![\u0621-\u064A])/g, "");
+    s = s.replace(/\s*[-–—|]\s*$/, "");
+    s = s.replace(/\s+([.،,:؛])/g, "$1");
+    s = s.replace(/\s{2,}/g, " ").trim();
+    return s;
+  }
+
   function loadNews(force) {
     var box = $("newsList");
     if (!force && state.news && Date.now() - state.newsAt < 10 * 60 * 1000) {
@@ -946,7 +959,7 @@
       var seen = {}, items = [];
       r[0].concat(r[1]).forEach(function (n) {
         if (!n || !n.title) return;
-        n.title = String(n.title).replace(/\s*[-–—|]\s*(365Scores|Goal\.com|Sport360.*)$/i, "").trim();
+        n.title = cleanTitle(n.title);
         var key = String(n.title).trim().slice(0, 60);
         if (seen[key]) return;
         seen[key] = 1;
