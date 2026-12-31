@@ -188,6 +188,61 @@
   .sheet-msg { text-align: center; color: var(--muted); font-size: 0.86rem; padding: 26px 10px; }
   .sheet-msg button { margin-top: 12px; background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 8px 16px; font-weight: 700; cursor: pointer; }
 
+  /* sheet tabs + pitch + team page */
+  .sheet-tabs { display: flex; gap: 6px; margin-top: 10px; justify-content: center; }
+  .sheet-tabs button {
+    background: var(--card-2); color: var(--muted); border: 1px solid var(--border);
+    border-radius: 999px; padding: 5px 14px; font-size: 0.76rem; font-weight: 700; cursor: pointer;
+  }
+  .sheet-tabs button.active { background: var(--accent); color: #fff; border-color: var(--accent-2); }
+  .pitch-wrap { padding: 4px 0 6px; }
+  .pitch {
+    position: relative; width: 100%; aspect-ratio: 3 / 4.1; border-radius: 14px;
+    background: radial-gradient(circle at 50% 0%, #1b3a2a, #12291e 60%, #0f2419);
+    border: 1px solid #1f4634; overflow: hidden;
+  }
+  .pitch .line { position: absolute; background: rgba(255,255,255,0.16); }
+  .pitch .half { left: 0; right: 0; top: 50%; height: 1px; }
+  .pitch .circle { width: 26%; aspect-ratio: 1; border: 1px solid rgba(255,255,255,0.16); border-radius: 50%; left: 50%; top: 50%; transform: translate(-50%,-50%); background: none; }
+  .pitch .box-top { left: 22%; right: 22%; top: 0; height: 13%; border: 1px solid rgba(255,255,255,0.16); background: none; }
+  .pitch .box-bot { left: 22%; right: 22%; bottom: 0; height: 13%; border: 1px solid rgba(255,255,255,0.16); background: none; }
+  .pitch .form-label { position: absolute; font-size: 0.62rem; color: rgba(255,255,255,0.5); font-weight: 700; }
+  .pl {
+    position: absolute; transform: translate(-50%, -50%); width: 54px; text-align: center;
+  }
+  .pl img, .pl .ph {
+    width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: #21384c;
+    border: 2px solid rgba(255,255,255,0.22); display: block; margin: 0 auto;
+  }
+  .pl .num {
+    position: absolute; top: -2px; right: 6px; background: var(--accent); color: #fff;
+    font-size: 0.55rem; font-weight: 800; border-radius: 999px; padding: 0 4px; line-height: 13px;
+  }
+  .pl .nm { font-size: 0.55rem; margin-top: 2px; color: #dbe6f2; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bench { margin-top: 12px; }
+  .bench h4 { font-size: 0.76rem; color: var(--muted); margin: 0 0 6px; font-weight: 700; }
+  .bench ul { list-style: none; padding: 0; margin: 0 0 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+  .bench li { font-size: 0.74rem; color: #cbd8e6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bench li span { color: var(--muted); font-size: 0.68rem; }
+  /* team sheet */
+  .team-head { display: flex; align-items: center; gap: 12px; padding: 4px 0 10px; }
+  .team-head img { width: 54px; height: 54px; object-fit: contain; }
+  .team-head .tn { font-size: 1.05rem; font-weight: 800; }
+  .team-head .ts { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+  .coach {
+    display: flex; align-items: center; gap: 10px; background: var(--card-2);
+    border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; margin-bottom: 6px;
+  }
+  .coach img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: #21384c; }
+  .coach .cn { font-weight: 700; font-size: 0.86rem; }
+  .coach .cr { font-size: 0.7rem; color: var(--muted); }
+  .pos-block { margin-top: 12px; }
+  .pos-block h4 { font-size: 0.76rem; color: var(--muted); margin: 0 0 6px; font-weight: 700; }
+  .player-row { display: flex; align-items: center; gap: 10px; padding: 6px 2px; border-bottom: 1px solid rgba(38,53,72,0.6); }
+  .player-row img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: #21384c; }
+  .player-row .pn { font-size: 0.84rem; font-weight: 700; }
+  .player-row .pp { font-size: 0.68rem; color: var(--muted); }
+  .team-name-btn { cursor: pointer; }
   .hidden { display: none; }
 </style>
 </head>
@@ -233,8 +288,28 @@
       <div><div class="sc" id="sheetScore">-</div><div class="st" id="sheetStatus"></div></div>
       <div><div class="t" id="sheetAway"></div></div>
     </div>
+    <div class="sheet-tabs">
+      <button id="tabStats" class="active">الإحصائيات</button>
+      <button id="tabLineup">التشكيل</button>
+    </div>
   </div>
   <div class="sheet-body" id="sheetBody"></div>
+</div>
+
+<div class="sheet-backdrop" id="teamBackdrop"></div>
+<div class="sheet" id="teamSheet" role="dialog" aria-modal="true" aria-label="صفحة الفريق">
+  <div class="sheet-grip"></div>
+  <div class="sheet-head">
+    <button class="sheet-close" id="teamClose" aria-label="قفل">✕</button>
+    <div class="team-head">
+      <img id="teamCrest" alt="" />
+      <div>
+        <div class="tn" id="teamName"></div>
+        <div class="ts" id="teamSub"></div>
+      </div>
+    </div>
+  </div>
+  <div class="sheet-body" id="teamBody"></div>
 </div>
 
 <nav class="bottomnav">
@@ -497,13 +572,15 @@
         if (hs != null && Number(hs) < 0) hs = null;
         if (as != null && Number(as) < 0) as = null;
 
-        var hEl = el("div", "team home");
+        var hEl = el("div", "team home team-name-btn");
         hEl.appendChild(dotFor(home));
         hEl.appendChild(el("span", null, home.name || "—"));
+        hEl.onclick = function (e) { e.stopPropagation(); openTeam(home.id, home.name); };
 
-        var aEl = el("div", "team away");
+        var aEl = el("div", "team away team-name-btn");
         aEl.appendChild(dotFor(away));
         aEl.appendChild(el("span", null, away.name || "—"));
+        aEl.onclick = function (e) { e.stopPropagation(); openTeam(away.id, away.name); };
 
         var sc = el("div", "score" + (hs == null || as == null ? " vs" : ""));
         if (hs == null || as == null) sc.textContent = "VS";
@@ -596,7 +673,10 @@
       var tr = el("tr");
       if ((r.position || 99) <= 4) tr.className = "top";
       tr.appendChild(el("td", null, String(r.position || "")));
-      var nm = el("td", "name", (r.competitor && r.competitor.name) || "—");
+      var nm = el("td", "name team-name-btn", (r.competitor && r.competitor.name) || "—");
+      nm.onclick = function () {
+        if (r.competitor) openTeam(r.competitor.id, r.competitor.name);
+      };
       tr.appendChild(nm);
       tr.appendChild(el("td", null, fmt(r.gamePlayed)));
       tr.appendChild(el("td", null, fmt(r.gamesWon)));
@@ -702,7 +782,7 @@
   }
 
   /* ---------- match detail sheet ---------- */
-  var sheetState = { open: false, gameId: null, cache: {} };
+  var sheetState = { open: false, gameId: null, cache: {}, view: "stats", game: null, lineupCache: {} };
 
   function openSheet(g, compName) {
     var home = g.homeCompetitor || {}, away = g.awayCompetitor || {};
@@ -730,7 +810,17 @@
     $("sheetBackdrop").classList.add("show");
     document.body.style.overflow = "hidden";
     sheetState.open = true;
+    sheetState.game = g;
+    setSheetView("stats");
     loadStats(g.id, home.id, away.id);
+  }
+
+  function setSheetView(view) {
+    sheetState.view = view;
+    $("tabStats").classList.toggle("active", view === "stats");
+    $("tabLineup").classList.toggle("active", view === "lineup");
+    if (view === "lineup") loadLineups();
+    else if (sheetState.game) loadStats(sheetState.game.id, sheetState.game.homeCompetitor.id, sheetState.game.awayCompetitor.id);
   }
 
   function closeSheet() {
@@ -832,6 +922,196 @@
     });
   }
 
+  /* ---------- lineups on a pitch ---------- */
+  function imgAthlete(id, version, cls) {
+    var im = el("img", cls || null);
+    im.src = "https://imagecache.365scores.com/image/upload/f_png,w_120,h_120,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png/v" + (version || 1) + "/Athletes/" + id;
+    im.loading = "lazy";
+    im.onerror = function () { im.style.visibility = "hidden"; };
+    return im;
+  }
+  function imgTeam(id, version) {
+    return "https://imagecache.365scores.com/image/upload/f_png,w_64,h_64,c_limit,q_auto:eco,dpr_2,d_Competitors:default1.png/v" + (version || 1) + "/Competitors/" + id;
+  }
+
+  function loadLineups() {
+    var g = sheetState.game;
+    var body = $("sheetBody");
+    if (!g) return;
+    if (sheetState.lineupCache[g.id]) { renderPitch(sheetState.lineupCache[g.id]); return; }
+    body.innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+    var homeId = (g.homeCompetitor || {}).id, awayId = (g.awayCompetitor || {}).id;
+    var url = API + "game/?" + Q + "&gameId=" + g.id + "&matchupId=" + homeId + "-" + awayId + "-" + g.competitionId;
+    getJSON(url).then(function (d) {
+      sheetState.lineupCache[g.id] = d;
+      renderPitch(d);
+    }).catch(function () {
+      if (sheetState.view !== "lineup") return;
+      body.innerHTML = "";
+      body.appendChild(el("div", "sheet-msg", "مفيش تشكيل متاح للماتش دا"));
+    });
+  }
+
+  function renderPitch(d) {
+    var g = (d && d.game) || {};
+    var home = g.homeCompetitor || {}, away = g.awayCompetitor || {};
+    var byMember = {};
+    (g.members || []).forEach(function (m) { byMember[m.id] = m; });
+    var homeLU = home.lineups || {}, awayLU = away.lineups || {};
+    var homeMem = homeLU.members || [], awayMem = awayLU.members || [];
+    var body = $("sheetBody");
+    body.innerHTML = "";
+
+    if (!homeMem.length && !awayMem.length) {
+      body.appendChild(el("div", "sheet-msg", "مفيش تشكيل متاح للماتش دا"));
+      return;
+    }
+
+    var wrap = el("div", "pitch-wrap");
+    var pitch = el("div", "pitch");
+    ["line half", "line circle", "line box-top", "line box-bot"].forEach(function (cls) {
+      pitch.appendChild(el("div", cls));
+    });
+
+    var fl1 = el("div", "form-label", homeLU.formation || "");
+    fl1.style.bottom = "6px"; fl1.style.right = "8px";
+    var fl2 = el("div", "form-label", awayLU.formation || "");
+    fl2.style.top = "6px"; fl2.style.right = "8px";
+    pitch.appendChild(fl1); pitch.appendChild(fl2);
+
+    function place(members, isHome) {
+      members.filter(function (m) { return m.status === 1; }).forEach(function (m) {
+        var info = byMember[m.id] || {};
+        var yf = m.yardFormation || {};
+        var line = yf.line || 1;
+        var side = typeof yf.fieldSide === "number" ? yf.fieldSide : 50;
+        var y = isHome ? 94 - (line - 1) * 14 : 6 + (line - 1) * 14;
+        var x = isHome ? side : 100 - side;
+        var p = el("div", "pl");
+        p.style.left = Math.max(6, Math.min(94, x)) + "%";
+        p.style.top = Math.max(4, Math.min(96, y)) + "%";
+        if (info.jerseyNumStr) p.appendChild(el("span", "num", info.jerseyNumStr));
+        p.appendChild(imgAthlete(info.athleteId || m.id, info.imageVersion));
+        p.appendChild(el("div", "nm", info.shortName || info.name || ""));
+        p.title = info.name || "";
+        pitch.appendChild(p);
+      });
+    }
+    place(homeMem, true);
+    place(awayMem, false);
+    wrap.appendChild(pitch);
+    body.appendChild(wrap);
+
+    function bench(members, team, isHome) {
+      var subs = members.filter(function (m) { return m.status === 2; });
+      if (!subs.length) return;
+      var b = el("div", "bench");
+      b.appendChild(el("h4", null, "بدلاء " + (team.name || "")));
+      var ul = el("ul");
+      subs.forEach(function (m) {
+        var info = byMember[m.id] || {};
+        var li = el("li", null, (info.jerseyNumStr ? info.jerseyNumStr + " · " : "") + (info.name || ""));
+        ul.appendChild(li);
+      });
+      b.appendChild(ul);
+      body.appendChild(b);
+    }
+    bench(homeMem, home, true);
+    bench(awayMem, away, false);
+  }
+
+  /* ---------- team page ---------- */
+  var teamState = { open: false, cache: {} };
+
+  function openTeam(id, fallbackName) {
+    $("teamName").textContent = fallbackName || "";
+    $("teamSub").textContent = "";
+    $("teamCrest").src = imgTeam(id, 1);
+    $("teamBody").innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+    $("teamSheet").classList.add("show");
+    $("teamBackdrop").classList.add("show");
+    document.body.style.overflow = "hidden";
+    teamState.open = true;
+
+    if (teamState.cache[id]) { renderTeam(teamState.cache[id]); return; }
+    var u1 = API + "competitors/?" + Q + "&competitors=" + id;
+    var u2 = API + "squads/?" + Q + "&competitors=" + id;
+    Promise.all([getJSON(u1).catch(function () { return {}; }), getJSON(u2).catch(function () { return {}; })])
+      .then(function (r) {
+        var data = { team: (r[0].competitors || [])[0] || null, squad: (r[1].squads || [])[0] || null, countries: r[0].countries || [] };
+        teamState.cache[id] = data;
+        renderTeam(data);
+      }).catch(function () {
+        $("teamBody").innerHTML = "";
+        $("teamBody").appendChild(el("div", "sheet-msg", "مش عارف أجيب بيانات الفريق دلوقتي."));
+      });
+  }
+
+  function closeTeam() {
+    $("teamSheet").classList.remove("show");
+    $("teamBackdrop").classList.remove("show");
+    document.body.style.overflow = "";
+    teamState.open = false;
+  }
+
+  function renderTeam(data) {
+    var t = data.team || {}, sq = data.squad || {};
+    var body = $("teamBody");
+    body.innerHTML = "";
+    $("teamName").textContent = t.name || $("teamName").textContent || "الفريق";
+    $("teamCrest").src = imgTeam(t.id || 0, t.imageVersion);
+    var ctry = (data.countries || []).filter(function (c) { return c.id === t.countryId; })[0];
+    $("teamSub").textContent = ctry ? ctry.name : "";
+
+    var athletes = (sq.athletes || []).slice();
+    var positions = (sq.positions || []).slice();
+    var posById = {};
+    positions.forEach(function (p) { posById[p.id] = p; });
+
+    var coach = athletes.filter(function (a) {
+      var fp = a.formationPosition || {};
+      return (a.position && a.position.id === 0) || /مدرب|Coach/i.test(fp.name || "");
+    })[0];
+
+    if (coach) {
+      var c = el("div", "coach");
+      c.appendChild(imgAthlete(coach.id, coach.imageVersion));
+      var cd = el("div");
+      cd.appendChild(el("div", "cn", coach.name || ""));
+      cd.appendChild(el("div", "cr", "المدرب"));
+      c.appendChild(cd);
+      body.appendChild(c);
+    }
+
+    var players = athletes.filter(function (a) { return a !== coach && !(a.position && a.position.id === 0); });
+    if (!players.length && !coach) {
+      body.appendChild(el("div", "sheet-msg", "مفيش قائمة لاعبين متاحة للفريق دا"));
+      return;
+    }
+
+    var groups = {};
+    players.forEach(function (a) {
+      var pid = (a.position && a.position.id) || 99;
+      (groups[pid] = groups[pid] || []).push(a);
+    });
+    Object.keys(groups).sort(function (a, b) { return Number(a) - Number(b); }).forEach(function (pid) {
+      var p = posById[pid] || { title: "لاعبين" };
+      var block = el("div", "pos-block");
+      block.appendChild(el("h4", null, p.title || p.name || "لاعبين"));
+      groups[pid].forEach(function (a) {
+        var row = el("div", "player-row");
+        row.appendChild(imgAthlete(a.id, a.imageVersion));
+        var info = el("div");
+        info.appendChild(el("div", "pn", a.name || ""));
+        var fp = (a.formationPosition || {}).name || "";
+        if (fp) info.appendChild(el("div", "pp", fp));
+        row.appendChild(info);
+        block.appendChild(row);
+      });
+      body.appendChild(block);
+    });
+  }
+
   /* ---------- tabs ---------- */
   function setTab(tab) {
     state.tab = tab;
@@ -851,9 +1131,15 @@
     b.onclick = function () { setTab(b.getAttribute("data-tab")); };
   });
   $("sheetClose").onclick = closeSheet;
+  $("tabStats").onclick = function () { setSheetView("stats"); };
+  $("tabLineup").onclick = function () { setSheetView("lineup"); };
+  $("teamClose").onclick = closeTeam;
+  $("teamBackdrop").onclick = closeTeam;
   $("sheetBackdrop").onclick = closeSheet;
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && sheetState.open) closeSheet();
+    if (e.key !== "Escape") return;
+    if (teamState.open) closeTeam();
+    else if (sheetState.open) closeSheet();
   });
   $("prevDay").onclick = function () { state.dayOffset -= 1; loadMatches(true); };
   $("nextDay").onclick = function () { state.dayOffset += 1; loadMatches(true); };
