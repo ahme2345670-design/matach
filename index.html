@@ -955,6 +955,25 @@
     return out;
   }
 
+  function articleSlug(url) {
+    try {
+      var m = new URL(url).pathname.match(/\/news\/magazine\/([^/]+)\/?$/);
+      return m ? decodeURIComponent(m[1]) : "";
+    } catch (e) { return ""; }
+  }
+
+  function fetch365Body(n) {
+    var slug = articleSlug(n.url || "");
+    if (!slug) return Promise.reject(new Error("no slug"));
+    var api = "https://www.365scores.com/ar/news/magazine/wp-json/wp/v2/posts?per_page=1&_fields=content,title&slug=" + encodeURIComponent(slug);
+    return fetch("https://api.allorigins.win/raw?url=" + encodeURIComponent(api))
+      .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
+      .then(function (arr) {
+        if (!arr || !arr.length || !arr[0].content) throw new Error("none");
+        return arr[0].content.rendered || "";
+      });
+  }
+
   function articleHtml(n) {
     var html = n._html ? sanitize(n._html) : "";
     if (!html.replace(/<[^>]+>/g, "").trim()) return "";
@@ -997,17 +1016,31 @@
 
     var full = articleHtml(n);
     if (full) { art.innerHTML = full; return; }
-    art.innerHTML = "";
+    if (n._src === "365") {
+      fetch365Body(n).then(function (raw) {
+        var html = articleHtml({ _html: raw });
+        if (!html) throw new Error("thin");
+        readerState.cache[n.url] = html;
+        if (readerState.open && orig.href === n.url) art.innerHTML = html;
+      }).catch(function () { fallback(); });
+      return;
+    }
+    fallback();
+
+    function fallback() {
+      if (!readerState.open || orig.href !== n.url) return;
+      art.innerHTML = "";
     if (n._desc) art.appendChild(el("p", null, n._desc));
-    art.appendChild(el("p", "rd-fail", n.url
-      ? "المصدر بينشر العنوان والصورة بس من غير نص المقال، والنص الكامل على صفحته."
-      : "مفيش تفاصيل إضافية للمقال ده."));
-    if (n.url) {
-      var btn = el("a", "rd-cta", "افتح المقال على المصدر");
-      btn.href = n.url;
-      btn.target = "_blank";
-      btn.rel = "noopener";
-      art.appendChild(btn);
+      art.appendChild(el("p", "rd-fail", n.url
+        ? "مش قادرين نجيب نص المقال دلوقتي، والنص الكامل على صفحة المصدر."
+        : "مفيش تفاصيل إضافية للمقال ده."));
+      if (n.url) {
+        var btn = el("a", "rd-cta", "افتح المقال على المصدر");
+        btn.href = n.url;
+        btn.target = "_blank";
+        btn.rel = "noopener";
+        art.appendChild(btn);
+      }
     }
   }
 
