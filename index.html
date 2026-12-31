@@ -266,6 +266,19 @@
   .tg-sc .dash { color: var(--muted); font-weight: 600; }
   .tg-sc.soon { color: var(--accent-2); font-weight: 700; }
   .tg-sc.live { color: #fca5a5; }
+  .livehead { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; font-weight: 800; color: #fca5a5; margin: 4px 0 10px; }
+  .livehead i { width: 8px; height: 8px; border-radius: 50%; background: var(--live); animation: pulse 1.2s infinite; }
+  .livehead span.min { color: var(--text); }
+  .timeline { display: flex; flex-direction: column; gap: 6px; }
+  .ev { display: flex; align-items: center; gap: 8px; background: var(--card-2); border-radius: 10px; padding: 7px 10px; border-right: 3px solid var(--accent-2); }
+  .ev.away { border-right-color: #46607d; }
+  .ev .min { font-size: 0.72rem; font-weight: 800; color: var(--muted); min-width: 30px; }
+  .ev .pill { font-size: 0.66rem; font-weight: 800; border-radius: 999px; padding: 2px 8px; background: rgba(34,197,94,.15); color: var(--accent-2); }
+  .ev .pill.card { background: rgba(245,158,11,.16); color: #fbbf24; }
+  .ev .pill.red { background: rgba(239,68,68,.16); color: #fca5a5; }
+  .ev .pill.sub { background: rgba(147,163,184,.16); color: #cbd8e6; }
+  .ev .nm { font-size: 0.8rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ev .tm { margin-right: auto; font-size: 0.66rem; color: var(--muted); }
   .hidden { display: none; }
 </style>
 </head>
@@ -312,6 +325,7 @@
       <div><div class="t" id="sheetAway"></div></div>
     </div>
     <div class="sheet-tabs">
+      <button id="tabLive" class="hidden">مباشر</button>
       <button id="tabStats" class="active">الإحصائيات</button>
       <button id="tabLineup">التشكيل</button>
     </div>
@@ -852,6 +866,10 @@
     sheetState.game = g;
     setSheetView("stats");
     loadStats(g.id, home.id, away.id);
+    var isLive = statusOf(g) === "live";
+    $("tabLive").classList.toggle("hidden", !isLive);
+    if (isLive) startLive(g);
+    else stopLive();
   }
 
   function setSheetView(view) {
@@ -859,10 +877,12 @@
     $("tabStats").classList.toggle("active", view === "stats");
     $("tabLineup").classList.toggle("active", view === "lineup");
     if (view === "lineup") loadLineups();
+    else if (view === "live") renderLive();
     else if (sheetState.game) loadStats(sheetState.game.id, sheetState.game.homeCompetitor.id, sheetState.game.awayCompetitor.id);
   }
 
   function closeSheet() {
+    stopLive();
     $("sheet").classList.remove("show");
     $("sheetBackdrop").classList.remove("show");
     document.body.style.overflow = "";
@@ -959,6 +979,113 @@
         body.appendChild(row);
       });
     });
+  }
+
+  /* ---------- minute-by-minute live ---------- */
+  var liveState = { timer: null, gameId: null, data: null };
+
+  function stopLive() {
+    if (liveState.timer) { clearInterval(liveState.timer); liveState.timer = null; }
+  }
+
+  function startLive(g) {
+    stopLive();
+    liveState.gameId = g.id;
+    liveState.data = null;
+    var homeId = (g.homeCompetitor || {}).id, awayId = (g.awayCompetitor || {}).id;
+    var url = API + "game/?" + Q + "&gameId=" + g.id + "&matchupId=" + homeId + "-" + awayId + "-" + g.competitionId;
+    function tick() {
+      if (!sheetState.open || sheetState.gameId !== g.id) { stopLive(); return; }
+      getJSON(url).then(function (d) {
+        if (sheetState.gameId !== g.id) return;
+        liveState.data = d;
+        applyLive(d);
+      }).catch(function () { });
+    }
+    tick();
+    liveState.timer = setInterval(tick, 25000);
+  }
+
+  function applyLive(d) {
+    var g = (d && d.game) || {};
+    var home = g.homeCompetitor || {}, away = g.awayCompetitor || {};
+    var ended = g.statusGroup === 4;
+    var hs = home.score, as = away.score;
+    if (hs != null && Number(hs) < 0) hs = null;
+    if (as != null && Number(as) < 0) as = null;
+    var scEl = $("sheetScore");
+    scEl.innerHTML = "";
+    if (hs == null || as == null) scEl.textContent = "VS";
+    else {
+      scEl.appendChild(el("span", null, fmt(hs)));
+      scEl.appendChild(el("span", "dash", "-"));
+      scEl.appendChild(el("span", null, fmt(as)));
+    }
+    var mins = g.gameTime ? Math.floor(g.gameTime) + "′" : "";
+    $("sheetStatus").textContent = ended
+      ? "انتهت"
+      : "مباشر" + (mins ? " " + mins : "") + (g.statusText ? " · " + g.statusText : "");
+    if (ended) {
+      stopLive();
+      $("tabLive").classList.add("hidden");
+      if (sheetState.view === "live") setSheetView("stats");
+    } else if (sheetState.view === "live") {
+      renderLive();
+    }
+  }
+
+  function eventKind(name) {
+    var n = name || "";
+    if (/هدف|goal/i.test(n)) return { cls: "goal", label: "هدف" };
+    if (/أحمر|red/i.test(n)) return { cls: "red", label: "أحمر" };
+    if (/أصفر|yellow/i.test(n)) return { cls: "card", label: "أصفر" };
+    if (/Substitution|تبديل/i.test(n)) return { cls: "sub", label: "تبديل" };
+    return { cls: "sub", label: n || "حدث" };
+  }
+
+  function renderLive() {
+    var body = $("sheetBody");
+    if (!liveState.data) {
+      body.innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+      return;
+    }
+    var g = liveState.data.game || {};
+    var home = g.homeCompetitor || {}, away = g.awayCompetitor || {};
+    var byId = {};
+    (g.members || []).forEach(function (m) { byId[m.id] = m; });
+    var evs = (g.events || []).slice().sort(function (a, b) {
+      var ga = a.gameTime || 0, gb = b.gameTime || 0;
+      if (gb !== ga) return gb - ga;
+      return (b.order || 0) - (a.order || 0);
+    });
+    body.innerHTML = "";
+    var head = el("div", "livehead");
+    head.appendChild(el("i"));
+    head.appendChild(el("span", null, "دقيقة بدقيقة"));
+    head.appendChild(el("span", "min", g.gameTime ? Math.floor(g.gameTime) + "′" : ""));
+    body.appendChild(head);
+
+    if (!evs.length) {
+      body.appendChild(el("div", "sheet-msg", "لسه مفيش أحداث في الماتش."));
+      return;
+    }
+    var list = el("div", "timeline");
+    evs.forEach(function (e) {
+      var info = byId[e.playerId] || {};
+      var kind = eventKind((e.eventType || {}).name);
+      var row = el("div", "ev" + (e.competitorId === (away.id || -1) ? " away" : ""));
+      row.appendChild(el("span", "min", e.gameTimeDisplay || (e.gameTime ? Math.floor(e.gameTime) + "′" : "")));
+      row.appendChild(el("span", "pill " + kind.cls, kind.label));
+      var nm = info.name || "";
+      var extra = (e.extraPlayers || []).map(function (pid) {
+        var m2 = byId[pid];
+        return m2 ? m2.name : "";
+      }).filter(Boolean).join(" ← ");
+      row.appendChild(el("span", "nm", nm + (extra ? " ← " + extra : "")));
+      row.appendChild(el("span", "tm", e.competitorId === away.id ? (away.name || "") : (home.name || "")));
+      list.appendChild(row);
+    });
+    body.appendChild(list);
   }
 
   /* ---------- lineups on a pitch ---------- */
@@ -1226,6 +1353,7 @@
   $("sheetClose").onclick = closeSheet;
   $("tabStats").onclick = function () { setSheetView("stats"); };
   $("tabLineup").onclick = function () { setSheetView("lineup"); };
+  $("tabLive").onclick = function () { setSheetView("live"); };
   $("teamClose").onclick = closeTeam;
   $("teamBackdrop").onclick = closeTeam;
   $("sheetBackdrop").onclick = closeSheet;
