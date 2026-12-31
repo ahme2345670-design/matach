@@ -258,6 +258,13 @@
   .bench li { font-size: 0.74rem; color: #cbd8e6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bench li span { color: var(--muted); font-size: 0.68rem; }
   /* team sheet */
+  .share-btn {
+    position: absolute; top: 10px; left: 52px; z-index: 3;
+    background: rgba(34,197,94,.14); color: #8ef0b3; border: 1px solid rgba(34,197,94,.35);
+    border-radius: 10px; padding: 7px 12px; font-size: 0.76rem; font-weight: 800;
+    font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .share-btn:active { transform: translateY(1px); }
   .player-head { display: flex; align-items: center; gap: 12px; padding: 4px 0 10px; }
   .player-head .pphoto { width: 58px; height: 58px; border-radius: 50%; overflow: hidden; background: #21384c; flex: 0 0 auto; }
   .player-head .pphoto img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -376,6 +383,7 @@
   <div class="sheet-grip"></div>
   <div class="sheet-head">
     <button class="sheet-close" id="sheetClose" aria-label="قفل">✕</button>
+    <button class="share-btn" id="sheetShare">شارك ⤴</button>
     <div class="sheet-comp" id="sheetComp"></div>
     <div class="sheet-info" id="sheetInfo"></div>
     <div class="sheet-score">
@@ -422,6 +430,7 @@
   <div class="sheet-grip"></div>
   <div class="sheet-head">
     <button class="sheet-close" id="playerClose" aria-label="قفل">✕</button>
+    <button class="share-btn" id="playerShare">شارك ⤴</button>
     <div class="player-head">
       <div class="pphoto" id="playerPhoto"></div>
       <div class="pinfo">
@@ -1215,6 +1224,224 @@
     if (!fromPop) { try { history.back(); } catch (e) { } }
   }
 
+  /* ---------- share card ---------- */
+  var SHARE_URL = "ahme2345670-design.github.io/matach";
+
+  function fitText(ctx, text, max, size, weight) {
+    var s2 = size;
+    do {
+      ctx.font = (weight || 800) + " " + s2 + "px system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif";
+      if (ctx.measureText(text).width <= max) break;
+      s2 -= 4;
+    } while (s2 > 26);
+    return s2;
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function renderShareCard(spec) {
+    var W = 1080, H = 1920;
+    var cv = document.createElement("canvas");
+    cv.width = W; cv.height = H;
+    var c = cv.getContext("2d");
+    var F = "system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif";
+
+    var g1 = c.createLinearGradient(0, 0, 0, H);
+    g1.addColorStop(0, "#0d1721");
+    g1.addColorStop(0.55, "#0b1118");
+    g1.addColorStop(1, "#0a1a12");
+    c.fillStyle = g1; c.fillRect(0, 0, W, H);
+    var glow = c.createRadialGradient(W * 0.5, 260, 40, W * 0.5, 260, 720);
+    glow.addColorStop(0, "rgba(34,197,94,.20)");
+    glow.addColorStop(1, "rgba(34,197,94,0)");
+    c.fillStyle = glow; c.fillRect(0, 0, W, 900);
+
+    c.textBaseline = "alphabetic";
+
+    // brand
+    c.direction = "rtl"; c.textAlign = "right";
+    c.fillStyle = "#22c55e";
+    c.beginPath(); c.arc(W - 96, 130, 34, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#04140a";
+    c.beginPath(); c.arc(W - 96, 130, 14, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#f3f6fa";
+    c.font = "800 58px " + F;
+    c.fillText("الماتش", W - 150, 150);
+
+    if (spec.comp) {
+      c.fillStyle = "#93a3b8";
+      c.font = "700 32px " + F;
+      c.fillText(spec.comp, W - 96, 232);
+    }
+
+    // score card (vertical layout: home / score / away / status)
+    var cardH = 600;
+    var listLen = (spec.lines || []).length;
+    var blockH = cardH + (listLen ? 150 + 104 * Math.min(listLen, 6) : 0);
+    var cardY = 290 + Math.max(0, Math.round((H - 290 - 260 - blockH) * 0.45));
+    c.fillStyle = "rgba(18,27,38,.94)";
+    roundRect(c, 70, cardY, W - 140, cardH, 46); c.fill();
+    c.strokeStyle = "rgba(34,197,94,.35)"; c.lineWidth = 3; c.stroke();
+
+    c.textAlign = "center";
+    c.fillStyle = "#f3f6fa";
+    fitText(c, spec.home || "—", W - 260, 54, 800);
+    c.fillText(spec.home || "—", W / 2, cardY + 130);
+
+    c.fillStyle = "#22c55e";
+    c.font = "900 150px " + F;
+    c.fillText(spec.score || "-", W / 2, cardY + 310);
+
+    c.fillStyle = "#f3f6fa";
+    fitText(c, spec.away || "—", W - 260, 54, 800);
+    c.fillText(spec.away || "—", W / 2, cardY + 425);
+
+    c.fillStyle = spec.live ? "#fca5a5" : "#93a3b8";
+    c.font = "800 34px " + F;
+    c.fillText(spec.status || "", W / 2, cardY + 510);
+
+    if (spec.subtitle) {
+      c.fillStyle = "#cfdae7";
+      c.font = "700 34px " + F;
+      c.fillText(spec.subtitle, W / 2, cardY + 560);
+    }
+
+    // list
+    var list = spec.lines || [];
+    var y = cardY + cardH + 96;
+    if (list.length) {
+      c.textAlign = "right";
+      c.fillStyle = "#93a3b8";
+      c.font = "800 34px " + F;
+      c.fillText(spec.listTitle || "", W - 92, y);
+      y += 54;
+      list.slice(0, 6).forEach(function (it) {
+        c.fillStyle = "rgba(22,33,46,.95)";
+        roundRect(c, 70, y - 46, W - 140, 92, 24); c.fill();
+        c.fillStyle = "#16a34a";
+        c.beginPath(); c.arc(W - 120, y, 9, 0, Math.PI * 2); c.fill();
+        c.direction = "rtl"; c.textAlign = "right";
+        c.fillStyle = "#f3f6fa";
+        fitText(c, it.main || "", 600, 38, 800);
+        c.fillText(it.main || "", W - 150, y + (it.sub ? 0 : 12));
+        if (it.sub) {
+          c.fillStyle = "#93a3b8";
+          c.font = "600 26px " + F;
+          c.fillText(it.sub, W - 150, y + 34);
+        }
+        if (it.min) {
+          c.direction = "ltr"; c.textAlign = "left";
+          c.fillStyle = "#93a3b8";
+          c.font = "800 30px " + F;
+          c.fillText(it.min, 116, y + 12);
+        }
+        y += 104;
+      });
+    }
+
+    // footer
+    c.direction = "rtl"; c.textAlign = "center";
+    c.fillStyle = "#8ef0b3";
+    c.font = "800 34px " + F;
+    c.fillText("تابع كل الماتشات لحظة بلحظة", W / 2, H - 176);
+    c.fillStyle = "#5f7186";
+    c.font = "600 30px " + F;
+    c.fillText(SHARE_URL, W / 2, H - 118);
+    return cv;
+  }
+
+  function shareCanvas(cv, text) {
+    var data;
+    try { data = cv.toDataURL("image/png"); } catch (e) { return false; }
+    if (window.ShareBridge && window.ShareBridge.shareImage) {
+      try { window.ShareBridge.shareImage(data, text || "الماتش"); return true; } catch (e) { }
+    }
+    try {
+      cv.toBlob(function (b) {
+        if (b && navigator.canShare && window.File) {
+          var f = new File([b], "matach.png", { type: "image/png" });
+          if (navigator.canShare({ files: [f] })) {
+            navigator.share({ files: [f], text: text }).catch(function () { });
+            return;
+          }
+        }
+        var a = document.createElement("a");
+        a.href = data; a.download = "matach.png";
+        document.body.appendChild(a); a.click(); a.remove();
+      }, "image/png");
+    } catch (e) { }
+    return true;
+  }
+
+  function matchShareSpec(g) {
+    var home = g.homeCompetitor || {}, away = g.awayCompetitor || {};
+    var byId = {};
+    (g.members || []).forEach(function (m) { if (m && m.id != null) byId[m.id] = m; });
+    var evs = (g.events || []).slice().sort(function (a, b) { return (a.gameTime || 0) - (b.gameTime || 0); });
+    var lines = [];
+    evs.forEach(function (e) {
+      var info = eventInfo(e);
+      if (!isGoalish(info.kind)) return;
+      var nm = (byId[e.playerId] || {}).name || "";
+      var parts = goalParts(e, byId, info).map(function (x) { return typeof x === "string" ? x : x.v; }).join("");
+      lines.push({ min: e.gameTimeDisplay || ((e.gameTime ? Math.floor(e.gameTime) : "") + "′"), main: nm, sub: parts });
+    });
+    var ended = g.statusGroup === 4;
+    return {
+      comp: g.competitionDisplayName || "",
+      home: home.name || "", away: away.name || "",
+      score: (home.score != null && away.score != null && home.score >= 0 && away.score >= 0)
+        ? fmt(home.score) + " - " + fmt(away.score) : "VS",
+      status: ended ? "انتهت" : ("مباشر" + (g.gameTime ? " " + Math.floor(g.gameTime) + "′" : "")),
+      live: !ended,
+      listTitle: lines.length ? "ملخص الأهداف" : "",
+      lines: lines
+    };
+  }
+
+  function shareMatchCard() {
+    var g = (liveState.data && liveState.data.game) || {};
+    if (!g.id) { alert("استنى الماتش يفتح الأول"); return; }
+    var home = g.homeCompetitor || {}, away = g.awayCompetitor || {};
+    var spec = matchShareSpec(g);
+    var txt = (home.name || "") + " " + ((home.score != null && away.score != null) ? (fmt(home.score) + "-" + fmt(away.score)) : "") + " " + (away.name || "") + " · الماتش";
+    shareCanvas(renderShareCard(spec), txt);
+  }
+
+  function sharePlayerCard() {
+    var a = playerState.current ? playerState.cache[playerState.current] : null;
+    if (!a) { alert("استنى بيانات اللاعب تتحمل"); return; }
+    var lines = [];
+    try {
+      var hl = a.highlightStats || [];
+      hl.slice(0, 5).forEach(function (s) {
+        if (!s || !s.name) return;
+        lines.push({ main: String(s.name), sub: "", min: String(s.value == null ? "" : s.value) });
+      });
+    } catch (e) { }
+    var cv = renderShareCard({
+      comp: (a.team || {}).name || "",
+      home: a.name || "", away: "",
+      score: "",
+      status: "",
+      subtitle: (a.position && a.position.name) ? a.position.name : "",
+      listTitle: lines.length ? "أرقام اللاعب" : "",
+      lines: lines
+    });
+    shareCanvas(cv, (a.name || "") + " · الماتش");
+  }
+
+  window.__renderShare = renderShareCard;
+  window.__matchSpec = matchShareSpec;
+
   /* ---------- match detail sheet ---------- */
   var sheetState = { open: false, gameId: null, cache: {}, view: "stats", game: null, lineupCache: {} };
 
@@ -1964,6 +2191,8 @@
   $("tabStats").onclick = function () { setSheetView("stats"); };
   $("tabLineup").onclick = function () { setSheetView("lineup"); };
   $("tabLive").onclick = function () { setSheetView("live"); };
+  if ($("sheetShare")) $("sheetShare").onclick = shareMatchCard;
+  if ($("playerShare")) $("playerShare").onclick = sharePlayerCard;
   loadTv();
   $("rdBack").onclick = function () { closeReader(false); };
   window.addEventListener("popstate", function () { closeReader(true); });
