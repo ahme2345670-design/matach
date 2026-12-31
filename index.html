@@ -89,15 +89,7 @@
       text-align: center;
     }
     .team-name { font-weight: 700; font-size: 1rem; }
-    /* narrow-phone fit: keep team names inside the card instead of spilling past its edge */
-    @media (max-width: 430px) {
-      .teams { gap: 6px; }
-      .teams > * { min-width: 0; }
-      .team-name { font-size: 0.86rem; line-height: 1.25; }
-      .score-box { gap: 3px; }
-      .score-box button { width: 26px; height: 26px; font-size: 0.95rem; }
-      .score-val { min-width: 18px; font-size: 1rem; }
-    }
+
     .score-box { display: flex; align-items: center; gap: 6px; }
     .score-box button {
       width: 32px; height: 32px;
@@ -205,6 +197,15 @@
       text-align: center;
     }
     .hidden-tab { display: none; }
+    /* narrow-phone fit: keep team names inside the card instead of spilling past its edge */
+    @media (max-width: 430px) {
+      .teams { gap: 6px; }
+      .teams > * { min-width: 0; }
+      .team-name { font-size: 0.86rem; line-height: 1.25; }
+      .score-box { gap: 3px; }
+      .score-box button { width: 26px; height: 26px; font-size: 0.95rem; }
+      .score-val { min-width: 18px; font-size: 1rem; }
+    }
   </style>
 </head>
 <body>
