@@ -1963,16 +1963,38 @@
   // a name from yallakora has to land on the right player in the feed's squad,
   // or the player stays untappable: a wrong player page is worse than none
   function ykCompact(s) { return arNorm(s).replace(/\s+/g, ""); }
+  // only the XI the feed lists for that team: a lineup name belongs to a starter,
+  // and matching against the whole squad can land on a different player with a
+  // similar name (365 carries both "أكرم توفيق" and a "توفيق محمد")
   function ykSquad(g, competitorId) {
+    var side = String(competitorId) === String((g.homeCompetitor || {}).id) ? g.homeCompetitor
+      : String(competitorId) === String((g.awayCompetitor || {}).id) ? g.awayCompetitor : null;
+    var byId = {};
+    (g.members || []).forEach(function (m) { byId[String(m.id)] = m; });
     var out = [];
-    (g.members || []).forEach(function (m) {
-      if (String(m.competitorId) === String(competitorId)) out.push(m);
+    (((side || {}).lineups || {}).members || []).forEach(function (m) {
+      var info = byId[String(m.id)];
+      if (info && m.status === 1) out.push(info);
     });
     return out;
   }
   function ykMatch(name, squad) {
     var key = ykCompact(name), toks = arTokens(name);
     if (!key || !toks.length) return null;
+    // a name shared by two players in the same XI is not a confident match: a
+    // token that turns up in more than one name ("توفيق" in "توفيق محمد" and
+    // "أكرم توفيق") means the source name could be either of them
+    var freq = {};
+    squad.forEach(function (m) {
+      arTokens(m.name).forEach(function (t) { freq[t] = (freq[t] || 0) + 1; });
+    });
+    var ambiguous = squad.some(function (m) {
+      if (ykCompact(m.name) === key) return false;
+      return arTokens(m.name).some(function (t) {
+        return toks.indexOf(t) !== -1 && (freq[t] || 0) > 1 && (freq[t] || 0) <= 2;
+      });
+    });
+    if (ambiguous) return null;
     var best = null, bestScore = 0, ties = 0;
     squad.forEach(function (m) {
       var score = 0;
@@ -1981,14 +2003,15 @@
         if (ykCompact(n) === key) { score = Math.max(score, 3); return; }
         var t = arTokens(n);
         if (!t.length) return;
-        if (t.length === toks.length && t.every(function (x) { return toks.indexOf(x) !== -1; })) {
-          score = Math.max(score, 2); return;
-        }
         var small = t.length <= toks.length ? t : toks;
         var big = t.length <= toks.length ? toks : t;
-        // a shorter form of the same name ("محمد عكاشة" for "محمد علي عكاشة")
-        if (small.length >= 2 && small.every(function (x) { return big.indexOf(x) !== -1; })) {
-          score = Math.max(score, 2);
+        // a shorter form of the same name in the same order, same first name:
+        // "محمد عكاشة" for "محمد علي عكاشة". Order matters: "توفيق محمد" is not
+        // "محمد توفيق", and guessing there opens the wrong player.
+        if (small.length >= 2 && small[0] === big[0]) {
+          var i = 0;
+          for (var k = 0; k < big.length && i < small.length; k++) if (big[k] === small[i]) i++;
+          if (i === small.length) score = Math.max(score, 2);
         }
       });
       if (score > bestScore) { bestScore = score; best = m; ties = 0; }
