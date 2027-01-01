@@ -255,6 +255,7 @@
   }
   .pl-name { width: auto; max-width: 88px; background: rgba(9,22,16,.74); border: 1px solid rgba(255,255,255,.18); border-radius: 8px; padding: 3px 6px; }
   .pl-name .nm { white-space: normal; line-height: 1.15; }
+  .pl-name.tappable { cursor: pointer; border-color: rgba(34,197,94,.45); }
   .bench { margin-top: 12px; }
   .bench h4 { font-size: 0.76rem; color: var(--muted); margin: 0 0 6px; font-weight: 700; }
   .bench ul { list-style: none; padding: 0; margin: 0 0 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
@@ -1959,6 +1960,44 @@
     { key: "att", homeY: 52, awayY: 48 }
   ];
 
+  // a name from yallakora has to land on the right player in the feed's squad,
+  // or the player stays untappable: a wrong player page is worse than none
+  function ykCompact(s) { return arNorm(s).replace(/\s+/g, ""); }
+  function ykSquad(g, competitorId) {
+    var out = [];
+    (g.members || []).forEach(function (m) {
+      if (String(m.competitorId) === String(competitorId)) out.push(m);
+    });
+    return out;
+  }
+  function ykMatch(name, squad) {
+    var key = ykCompact(name), toks = arTokens(name);
+    if (!key || !toks.length) return null;
+    var best = null, bestScore = 0, ties = 0;
+    squad.forEach(function (m) {
+      var score = 0;
+      [m.name, m.shortName].forEach(function (n) {
+        if (!n) return;
+        if (ykCompact(n) === key) { score = Math.max(score, 3); return; }
+        var t = arTokens(n);
+        if (!t.length) return;
+        if (t.length === toks.length && t.every(function (x) { return toks.indexOf(x) !== -1; })) {
+          score = Math.max(score, 2); return;
+        }
+        var small = t.length <= toks.length ? t : toks;
+        var big = t.length <= toks.length ? toks : t;
+        // a shorter form of the same name ("محمد عكاشة" for "محمد علي عكاشة")
+        if (small.length >= 2 && small.every(function (x) { return big.indexOf(x) !== -1; })) {
+          score = Math.max(score, 2);
+        }
+      });
+      if (score > bestScore) { bestScore = score; best = m; ties = 0; }
+      else if (score === bestScore && score > 0) { ties++; }
+    });
+    if (bestScore < 2 || ties) return null;
+    return best;
+  }
+
   function renderYKPitch(m, g) {
     var body = $("sheetBody");
     var lu = (m && m.lineups) || {};
@@ -1968,7 +2007,6 @@
       body.appendChild(el("div", "sheet-msg", "\u0645\u0641\u064a\u0634 \u062a\u0634\u0643\u064a\u0644 \u0645\u062a\u0627\u062d \u0644\u0644\u0645\u0627\u062a\u0634 \u062f\u0627"));
       return;
     }
-    body.appendChild(el("div", "lu-line", "\u0627\u0644\u062a\u0634\u0643\u064a\u0644 \u0627\u0644\u0631\u0633\u0645\u064a \u2014 \u0645\u0646 \u064a\u0644\u0627 \u0643\u0648\u0631\u0629"));
     var wrap = el("div", "pitch-wrap");
     var pitch = el("div", "pitch");
     ["line half", "line circle", "line box-top", "line box-bot"].forEach(function (cls) {
@@ -1976,6 +2014,8 @@
     });
     function place(d, isHome) {
       if (!d) return;
+      var team = isHome ? home : away;
+      var squad = ykSquad(g, team.id);
       YK_ROWS.forEach(function (row) {
         var names = d[row.key] || [];
         var y = isHome ? row.homeY : row.awayY;
@@ -1985,6 +2025,14 @@
           p.style.left = x + "%";
           p.style.top = y + "%";
           p.appendChild(el("div", "nm", nm));
+          var hit = ykMatch(nm, squad);
+          if (hit) {
+            p.classList.add("tappable");
+            p.onclick = function (e) {
+              e.stopPropagation();
+              openPlayer(hit.athleteId || hit.id, hit.shortName || hit.name || nm, team.name || "");
+            };
+          }
           pitch.appendChild(p);
         });
       });
