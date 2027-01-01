@@ -253,6 +253,8 @@
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
     text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 2px rgba(0,0,0,.9);
   }
+  .pl-name { width: auto; max-width: 88px; background: rgba(9,22,16,.74); border: 1px solid rgba(255,255,255,.18); border-radius: 8px; padding: 3px 6px; }
+  .pl-name .nm { white-space: normal; line-height: 1.15; }
   .bench { margin-top: 12px; }
   .bench h4 { font-size: 0.76rem; color: var(--muted); margin: 0 0 6px; font-weight: 700; }
   .bench ul { list-style: none; padding: 0; margin: 0 0 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
@@ -1532,7 +1534,7 @@
   window.__matchSpec = matchShareSpec;
 
   /* ---------- match detail sheet ---------- */
-  var sheetState = { open: false, gameId: null, cache: {}, view: "stats", game: null, lineupCache: {} };
+  var sheetState = { open: false, gameId: null, cache: {}, view: "stats", game: null, lineupCache: {}, yk: null };
 
   function openSheet(g, compName) {
     var home = g.homeCompetitor || {}, away = g.awayCompetitor || {};
@@ -1561,6 +1563,8 @@
     document.body.style.overflow = "hidden";
     sheetState.open = true;
     sheetState.game = g;
+    sheetState.yk = null;
+    loadYK();
     $("tabLineup").classList.add("hidden");
     loadMatchInfo(g);
     setSheetView("stats");
@@ -1877,6 +1881,131 @@
     body.appendChild(list);
   }
 
+  /* ---------- Egyptian lineups (yallakora) ---------- */
+  // 365scores guesses Egyptian XIs and has been wrong (it put a keeper in goal
+  // who was not even in the squad). For Egyptian competitions this app shows
+  // only a lineup yallakora.com published, read by a scheduled job into
+  // data/lineups-eg.json. No file, a stale file, or no matching fixture means
+  // no tab at all. It never falls back to the feed's guess.
+  var EG_COMPS = { 552: 1, 553: 1 };
+  var YK_URL = "data/lineups-eg.json";
+  var YK_TTL = 90 * 60 * 1000;
+  var ykState = { data: null, at: 0, pending: null };
+
+  function isEgGame(g) { return !!(g && EG_COMPS[g.competitionId]); }
+
+  function loadYK() {
+    if (ykState.pending) return ykState.pending;
+    if (ykState.at && (Date.now() - ykState.at) < 4 * 60 * 1000) return Promise.resolve(ykState.data);
+    ykState.pending = fetch(YK_URL + "?m=" + Math.floor(Date.now() / 60000), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (d) {
+        ykState.data = d; ykState.at = Date.now(); ykState.pending = null;
+        if (sheetState.open && sheetState.game) applyMatchInfo({ game: sheetState.game });
+        return d;
+      })
+      .catch(function () { ykState.at = Date.now(); ykState.pending = null; return null; });
+    return ykState.pending;
+  }
+
+  function ykFresh() {
+    if (!ykState.data) return false;
+    var t = new Date(ykState.data.generated_at || 0).getTime();
+    return t > 0 && (Date.now() - t) <= YK_TTL;
+  }
+
+  function arNorm(s) {
+    return String(s || "").replace(/[\u0623\u0625\u0622\u0671]/g, "\u0627").replace(/\u0649/g, "\u064a").replace(/\u0629/g, "\u0647")
+      .replace(/[^\u0621-\u064a0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+  }
+  var AR_STOP = { "\u0646\u0627\u062f\u064a": 1, "\u0641\u0631\u064a\u0642": 1, "\u0645\u0646\u062a\u062e\u0628": 1, "\u0645": 1, "sc": 1, "fc": 1, "club": 1 };
+  function arTokens(s) {
+    var out = [];
+    arNorm(s).split(" ").forEach(function (t) {
+      if (t.length > 1 && !AR_STOP[t] && out.indexOf(t) === -1) out.push(t);
+    });
+    return out;
+  }
+  function sameTeam(a, b) {
+    var ta = arTokens(a), tb = arTokens(b);
+    if (!ta.length || !tb.length) return false;
+    var hit = 0;
+    ta.forEach(function (t) { if (tb.indexOf(t) !== -1) hit++; });
+    return hit / Math.min(ta.length, tb.length) >= 0.5;
+  }
+  // a wrong fixture is worse than no lineup: the kickoff has to line up and both
+  // team names have to match, or this fixture gets nothing at all
+  function findYKMatch(g) {
+    if (!isEgGame(g) || !ykFresh()) return null;
+    var home = (g.homeCompetitor || {}).name, away = (g.awayCompetitor || {}).name;
+    var kick = g.startTime ? new Date(g.startTime).getTime() : 0;
+    if (!kick) return null;
+    var list = (ykState.data && ykState.data.matches) || [];
+    for (var i = 0; i < list.length; i++) {
+      var m = list[i] || {};
+      var mk = m.kickoff ? new Date(m.kickoff).getTime() : 0;
+      if (!mk || Math.abs(mk - kick) > 45 * 60000) continue;
+      if (!sameTeam(home, m.home) || !sameTeam(away, m.away)) continue;
+      if (!m.lineups || !(m.lineups.home || m.lineups.away)) continue;
+      return m;
+    }
+    return null;
+  }
+
+  var YK_ROWS = [
+    { key: "gk", homeY: 91, awayY: 9 },
+    { key: "def", homeY: 76, awayY: 24 },
+    { key: "mid", homeY: 62, awayY: 38 },
+    { key: "att", homeY: 52, awayY: 48 }
+  ];
+
+  function renderYKPitch(m, g) {
+    var body = $("sheetBody");
+    var lu = (m && m.lineups) || {};
+    var home = g.homeCompetitor || {}, away = g.awayCompetitor || {};
+    body.innerHTML = "";
+    if (!lu.home && !lu.away) {
+      body.appendChild(el("div", "sheet-msg", "\u0645\u0641\u064a\u0634 \u062a\u0634\u0643\u064a\u0644 \u0645\u062a\u0627\u062d \u0644\u0644\u0645\u0627\u062a\u0634 \u062f\u0627"));
+      return;
+    }
+    body.appendChild(el("div", "lu-line", "\u0627\u0644\u062a\u0634\u0643\u064a\u0644 \u0627\u0644\u0631\u0633\u0645\u064a \u2014 \u0645\u0646 \u064a\u0644\u0627 \u0643\u0648\u0631\u0629"));
+    var wrap = el("div", "pitch-wrap");
+    var pitch = el("div", "pitch");
+    ["line half", "line circle", "line box-top", "line box-bot"].forEach(function (cls) {
+      pitch.appendChild(el("div", cls));
+    });
+    function place(d, isHome) {
+      if (!d) return;
+      YK_ROWS.forEach(function (row) {
+        var names = d[row.key] || [];
+        var y = isHome ? row.homeY : row.awayY;
+        names.forEach(function (nm, i) {
+          var x = names.length > 1 ? 13 + (74 * i) / (names.length - 1) : 50;
+          var p = el("div", "pl pl-name");
+          p.style.left = x + "%";
+          p.style.top = y + "%";
+          p.appendChild(el("div", "nm", nm));
+          pitch.appendChild(p);
+        });
+      });
+    }
+    place(lu.home, true);
+    place(lu.away, false);
+    wrap.appendChild(pitch);
+    body.appendChild(wrap);
+    function bench(d, team) {
+      if (!d || !(d.bench || []).length) return;
+      var b = el("div", "bench");
+      b.appendChild(el("h4", null, "\u0628\u062f\u0644\u0627\u0621 " + (team.name || "")));
+      var ul = el("ul");
+      d.bench.forEach(function (nm) { ul.appendChild(el("li", null, nm)); });
+      b.appendChild(ul);
+      body.appendChild(b);
+    }
+    bench(lu.home, home);
+    bench(lu.away, away);
+  }
+
   /* ---------- lineups on a pitch ---------- */
   function imgAthlete(id, version, cls) {
     var im = el("img", cls || null);
@@ -1921,7 +2050,10 @@
   function applyMatchInfo(d) {
     renderMatchInfo(d);
     var g = (d && d.game) || {};
-    var ok = hasRealLineup(g);
+    var eg = isEgGame(g);
+    var yk = eg ? findYKMatch(g) : null;
+    sheetState.yk = yk;
+    var ok = eg ? !!yk : hasRealLineup(g);
     $("tabLineup").classList.toggle("hidden", !ok);
     if (!ok && sheetState.view === "lineup") setSheetView("stats");
   }
@@ -1981,6 +2113,14 @@
 
   function renderPitch(d) {
     var g = (d && d.game) || {};
+    if (isEgGame(g)) {
+      var yk = sheetState.yk || findYKMatch(g);
+      sheetState.yk = yk;
+      if (yk) { renderYKPitch(yk, g); return; }
+      $("tabLineup").classList.add("hidden");
+      if (sheetState.view === "lineup") setSheetView("stats");
+      return;
+    }
     if (!hasRealLineup(g)) {
       $("tabLineup").classList.add("hidden");
       if (sheetState.view === "lineup") setSheetView("stats");
@@ -2638,6 +2778,7 @@
   }
 
   /* ---------- wiring ---------- */
+  loadYK();
   Array.prototype.forEach.call(document.querySelectorAll(".bottomnav button"), function (b) {
     b.onclick = function () { setTab(b.getAttribute("data-tab")); };
   });
