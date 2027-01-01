@@ -1,0 +1,64 @@
+name: apk
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "android/**"
+      - "scripts/build_apk.sh"
+      - ".github/workflows/apk.yml"
+      - "index.html"
+      - "data/**"
+permissions:
+  contents: write
+concurrency:
+  group: apk
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: android sdk
+        run: |
+          if [ -z "${ANDROID_HOME:-}" ] || ! ls "$ANDROID_HOME"/build-tools/* >/dev/null 2>&1; then
+            echo "installing sdk"
+            yes | "$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null 2>&1 || true
+            "$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager "build-tools;34.0.0" "platforms;android-34" >/dev/null
+          fi
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME"/build-tools
+
+      - name: build and sign
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: bash scripts/build_apk.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: matach-apk
+          path: build/matach.apk
+
+      - name: publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VER=$(grep -o 'versionName="[^"]*"' android/AndroidManifest.xml | head -1 | cut -d'"' -f2)
+          TAG="v$VER"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" build/matach.apk --clobber
+          else
+            gh release create "$TAG" build/matach.apk \
+              --title "الماتش $VER" \
+              --notes "APK $VER — the app loads the live site, so page fixes arrive without a new APK. Egyptian lineups come from yallakora."
+          fi
+          echo "https://github.com/${{ github.repository }}/releases/download/$TAG/matach.apk"
