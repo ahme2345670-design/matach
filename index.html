@@ -216,6 +216,7 @@
   .stat-bar .b-away { background: #46607d; }
   .sheet-msg { text-align: center; color: var(--muted); font-size: 0.86rem; padding: 26px 10px; }
   .sheet-msg button { margin-top: 12px; background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 8px 16px; font-weight: 700; cursor: pointer; }
+  .lu-line { text-align: center; color: var(--muted); font-size: 0.75rem; line-height: 1.5; padding: 8px 12px 4px; }
 
   /* sheet tabs + pitch + team page */
   .sheet-tabs { display: flex; gap: 6px; margin-top: 10px; justify-content: center; }
@@ -1888,19 +1889,25 @@
     return "https://imagecache.365scores.com/image/upload/f_png,w_64,h_64,c_limit,q_auto:eco,dpr_2,d_Competitors:default1.png/v" + (version || 1) + "/Competitors/" + id;
   }
 
-  // the feed ships a predicted lineup ("ليس مؤكد") for fixtures that have not
-  // been confirmed yet; only a confirmed lineup may reach the pitch
+  // the feed ships a predicted lineup ("ليس مؤكد") for every fixture it covers,
+  // days ahead of kick-off; a club's published XI only arrives once the feed
+  // flips that side to confirmed ("مؤكد", isProbable gone). Each side is judged
+  // on its own: the clubs publish at different times, and one club's confirmed
+  // XI must not be held back by the other side's prediction. A predicted XI is
+  // never drawn.
+  function sideState(side) {
+    var lu = (side || {}).lineups || {};
+    var mem = lu.members || [];
+    if (!mem.length) return "none";
+    var probable = lu.isProbable === true || /ليس مؤكد/.test(String(lu.status || ""));
+    return probable ? "probable" : "confirmed";
+  }
   function hasRealLineup(g) {
     if (!g) return false;
-    // a confirmed lineup may appear before kick-off, as soon as the clubs publish
+    // a confirmed lineup may appear before kick-off, as soon as the club publishes
     // it; only a postponed/cancelled fixture never shows one
     if (statusOf(g) === "off") return false;
-    var h = ((g.homeCompetitor || {}).lineups) || {};
-    var a = ((g.awayCompetitor || {}).lineups) || {};
-    if (h.isProbable === true || a.isProbable === true) return false;
-    if (/ليس مؤكد/.test(String(h.status || "")) || /ليس مؤكد/.test(String(a.status || ""))) return false;
-    var hm = h.members || [], am = a.members || [];
-    return !!(hm.length || am.length);
+    return sideState(g.homeCompetitor) === "confirmed" || sideState(g.awayCompetitor) === "confirmed";
   }
 
   function lineupSig(g) {
@@ -1983,13 +1990,20 @@
     var byMember = {};
     (g.members || []).forEach(function (m) { byMember[m.id] = m; });
     var homeLU = home.lineups || {}, awayLU = away.lineups || {};
-    var homeMem = homeLU.members || [], awayMem = awayLU.members || [];
+    // only a confirmed side is drawn; the other side's prediction stays off the pitch
+    var homeOK = sideState(home) === "confirmed", awayOK = sideState(away) === "confirmed";
+    var homeMem = homeOK ? (homeLU.members || []) : [];
+    var awayMem = awayOK ? (awayLU.members || []) : [];
     var body = $("sheetBody");
     body.innerHTML = "";
 
     if (!homeMem.length && !awayMem.length) {
       body.appendChild(el("div", "sheet-msg", "مفيش تشكيل متاح للماتش دا"));
       return;
+    }
+    if (!homeOK || !awayOK) {
+      var pending = !awayOK ? (away.name || "الفريق التاني") : (home.name || "الفريق التاني");
+      body.appendChild(el("div", "lu-line", "تشكيل " + pending + " لسه مش مؤكد — بيظهر هنا أول ما يتأكد"));
     }
 
     var wrap = el("div", "pitch-wrap");
@@ -1998,9 +2012,9 @@
       pitch.appendChild(el("div", cls));
     });
 
-    var fl1 = el("div", "form-label", homeLU.formation || "");
+    var fl1 = el("div", "form-label", homeOK ? (homeLU.formation || "") : "");
     fl1.style.bottom = "6px"; fl1.style.right = "8px";
-    var fl2 = el("div", "form-label", awayLU.formation || "");
+    var fl2 = el("div", "form-label", awayOK ? (awayLU.formation || "") : "");
     fl2.style.top = "6px"; fl2.style.right = "8px";
     pitch.appendChild(fl1); pitch.appendChild(fl2);
 
