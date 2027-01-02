@@ -188,27 +188,5 @@
     if (card) card.classList.add("active");
   })();
 </script>
-<!-- عدّاد زوار الموقع: خارجي وبسيط، بيتنفّذ بعد تحميل الصفحة. لو الخدمة وقعت مفيش أي أثر على الصفحة. -->
-<script>
-(function () {
-  try {
-    var NS = "matach-ahmed", VIS = "site-visitors", VIEW = "site-views";
-    var BASE = "https://abacus.jasoncameron.dev/";
-    var SEEN = "mtc_visitor_v1", TTL = 180 * 24 * 60 * 60 * 1000;
-    function hit(k) {
-      try {
-        fetch(BASE + "hit/" + NS + "/" + k, { cache: "no-store", keepalive: true }).catch(function () { });
-      } catch (e) { }
-    }
-    hit(VIEW);
-    var last = 0;
-    try { last = parseInt(localStorage.getItem(SEEN) || "0", 10) || 0; } catch (e) { }
-    if (!last || Date.now() - last > TTL) {
-      hit(VIS);
-      try { localStorage.setItem(SEEN, String(Date.now())); } catch (e) { }
-    }
-  } catch (e) { }
-})();
-</script>
 </body>
 </html>
