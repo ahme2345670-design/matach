@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex, nofollow, noarchive" />
+<meta name="referrer" content="no-referrer" />
+<meta name="theme-color" content="#0b1118" />
+<title>إحصائيات التحميل</title>
+<style>
+  :root{--bg:#0b1118;--card:#131c27;--text:#f3f6fa;--muted:#93a3b8;--accent:#16a34a;--border:#263548}
+  *{box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+  body{margin:0;background:var(--bg);color:var(--text);padding:18px 14px 34px}
+  .wrap{max-width:520px;margin:0 auto}
+  h1{font-size:1.02rem;margin:6px 0 2px;font-weight:800}
+  .sub{color:var(--muted);font-size:.8rem;margin:0 0 16px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px 18px;margin-bottom:14px}
+  .total{font-size:3rem;font-weight:800;color:var(--accent);line-height:1;letter-spacing:-1px}
+  .total-lbl{margin-top:8px;font-size:.9rem;color:var(--text)}
+  .total-note{margin-top:10px;font-size:.74rem;color:var(--muted);line-height:1.6}
+  h2{font-size:.82rem;color:var(--muted);margin:0 0 10px;font-weight:700}
+  .rel{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--border)}
+  .rel:first-of-type{border-top:0}
+  .tag{font-weight:800;font-size:.92rem}
+  .meta{color:var(--muted);font-size:.72rem;margin-top:2px}
+  .num{font-weight:800;font-size:1.05rem;color:var(--text);white-space:nowrap}
+  .num small{color:var(--muted);font-weight:600;font-size:.7rem;margin-inline-start:4px}
+  .foot{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.74rem;color:var(--muted)}
+  button{background:var(--accent);color:#04140a;border:0;border-radius:10px;padding:9px 16px;font-weight:800;font-size:.78rem;cursor:pointer}
+  button:active{transform:translateY(1px)}
+  .err{color:#fca5a5}
+  .empty{color:var(--muted);font-size:.82rem;padding:6px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>إحصائيات التحميل</h1>
+  <p class="sub">تطبيق الماتش — الأرقام من جيت هاب وبتتحدث لوحدها كل ما تفتح الصفحة.</p>
+
+  <div class="card">
+    <div class="total" id="total">—</div>
+    <div class="total-lbl">مرة تحميل</div>
+    <div class="total-note" id="totalNote">بيتحسب مجموع تحميلات كل النسخ المنشورة.</div>
+  </div>
+
+  <div class="card">
+    <h2>كل نسخة لوحدها</h2>
+    <div id="rows"><div class="empty">جاري القراءة…</div></div>
+  </div>
+
+  <div class="foot">
+    <span id="when">—</span>
+    <button id="again">حدّث</button>
+  </div>
+</div>
+<script>
+(function () {
+  var REPO = "ahme2345670-design/matach";
+  var ASSET = "matach.apk";
+  var CACHE = "matach_stats_v1";
+
+  function fmt(n) { try { return Number(n).toLocaleString("en-US"); } catch (e) { return String(n); } }
+  function when(iso) {
+    try { return new Date(iso).toLocaleDateString("ar-EG", { day: "numeric", month: "long", year: "numeric" }); }
+    catch (e) { return ""; }
+  }
+  function clock(ts) {
+    try { return "آخر تحديث " + new Date(ts).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }); }
+    catch (e) { return "—"; }
+  }
+
+  function paint(data) {
+    var totalEl = document.getElementById("total");
+    var rowsEl = document.getElementById("rows");
+    var noteEl = document.getElementById("totalNote");
+    totalEl.textContent = fmt(data.total);
+    totalEl.classList.remove("err");
+    rowsEl.innerHTML = "";
+    if (!data.releases.length) {
+      var e = document.createElement("div");
+      e.className = "empty";
+      e.textContent = "مفيش نسخ منشورة لسه.";
+      rowsEl.appendChild(e);
+    }
+    data.releases.forEach(function (r) {
+      var row = document.createElement("div");
+      row.className = "rel";
+      var right = document.createElement("div");
+      var t = document.createElement("div");
+      t.className = "tag";
+      t.textContent = r.tag;
+      var m = document.createElement("div");
+      m.className = "meta";
+      m.textContent = [when(r.published), r.size ? Math.round(r.size / 1024) + " كيلوبايت" : ""].filter(Boolean).join(" · ");
+      right.appendChild(t);
+      right.appendChild(m);
+      var n = document.createElement("div");
+      n.className = "num";
+      n.textContent = fmt(r.count);
+      var s = document.createElement("small");
+      s.textContent = "تحميل";
+      n.appendChild(s);
+      row.appendChild(right);
+      row.appendChild(n);
+      rowsEl.appendChild(row);
+    });
+    noteEl.textContent = "بيتحسب مجموع تحميلات كل النسخ المنشورة.";
+    document.getElementById("when").textContent = clock(data.at);
+  }
+
+  function fail(msg) {
+    var totalEl = document.getElementById("total");
+    var cached = null;
+    try { cached = JSON.parse(localStorage.getItem(CACHE) || "null"); } catch (e) { }
+    if (cached && cached.releases) {
+      paint(cached);
+      document.getElementById("when").textContent = "مش قادر أقرا دلوقتي — دي آخر أرقام معروفة";
+      return;
+    }
+    totalEl.textContent = "—";
+    totalEl.classList.add("err");
+    document.getElementById("when").textContent = msg || "مش قادر أقرا الأرقام دلوقتي";
+  }
+
+  function load() {
+    fetch("https://api.github.com/repos/" + REPO + "/releases?per_page=100", {
+      cache: "no-store",
+      headers: { Accept: "application/vnd.github+json" }
+    }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }).then(function (list) {
+      var releases = [], total = 0;
+      (list || []).forEach(function (rel) {
+        if (!rel || rel.draft) return;
+        var apk = (rel.assets || []).filter(function (a) { return a.name === ASSET; })[0];
+        if (!apk) return;
+        releases.push({
+          tag: rel.tag_name || "—",
+          count: apk.download_count || 0,
+          size: apk.size || 0,
+          published: rel.published_at || rel.created_at || ""
+        });
+        total += apk.download_count || 0;
+      });
+      releases.sort(function (a, b) { return String(b.published).localeCompare(String(a.published)); });
+      var data = { total: total, releases: releases, at: Date.now() };
+      try { localStorage.setItem(CACHE, JSON.stringify(data)); } catch (e) { }
+      paint(data);
+    }).catch(function (e) {
+      fail("مش قادر أقرا الأرقام دلوقتي (" + (e && e.message ? e.message : "خطأ") + ")");
+    });
+  }
+
+  document.getElementById("again").onclick = load;
+  load();
+})();
+</script>
+</body>
+</html>
