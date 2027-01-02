@@ -61,11 +61,11 @@
 
   function fmt(n) { try { return Number(n).toLocaleString("en-US"); } catch (e) { return String(n); } }
   function when(iso) {
-    try { return new Date(iso).toLocaleDateString("ar-EG", { day: "numeric", month: "long", year: "numeric" }); }
+    try { return new Date(iso).toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long", year: "numeric" }); }
     catch (e) { return ""; }
   }
   function clock(ts) {
-    try { return "آخر تحديث " + new Date(ts).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }); }
+    try { return "آخر تحديث " + new Date(ts).toLocaleTimeString("ar-EG-u-nu-latn", { hour: "2-digit", minute: "2-digit" }); }
     catch (e) { return "—"; }
   }
 
