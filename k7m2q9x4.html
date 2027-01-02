@@ -26,6 +26,10 @@
   <div class="num" id="n">—</div>
   <div class="lbl" id="lbl">جاري القراءة…</div>
   <div class="rows" id="rows"></div>
+  <div class="rows" id="site">
+    <div>زوار الموقع: <b id="vis">—</b></div>
+    <div>زيارات الصفحات: <b id="views">—</b></div>
+  </div>
   <button id="again">اقرأ تاني</button>
 </div>
 <script>
@@ -72,8 +76,21 @@
       });
   }
 
-  document.getElementById("again").onclick = function () { load(true); };
+  function fmt2(n) { try { return Number(n).toLocaleString("en-US"); } catch (e) { return String(n); } }
+  function siteStats() {
+    var BASE = "https://abacus.jasoncameron.dev/get/matach-ahmed/";
+    function get(k) {
+      return fetch(BASE + k, { cache: "no-store" })
+        .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+        .then(function (d) { return d.value; });
+    }
+    get("site-visitors").then(function (v) { document.getElementById("vis").textContent = fmt2(v); }).catch(function () { });
+    get("site-views").then(function (v) { document.getElementById("views").textContent = fmt2(v); }).catch(function () { });
+  }
+
+  document.getElementById("again").onclick = function () { load(true); siteStats(); };
   load(false);
+  siteStats();
 })();
 </script>
 </body>
