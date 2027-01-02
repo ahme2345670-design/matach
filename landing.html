@@ -135,8 +135,6 @@
     .btn{width:100%;justify-content:center}
     .facts{grid-template-columns:1fr}
   }
-  .site-stats{font-size:.78rem;color:var(--muted);opacity:.92;width:100%}
-  .site-stats b{color:#cfdae7;font-weight:700}
 </style>
 </head>
 <body>
@@ -337,59 +335,8 @@
       <a href="#features">المميزات</a>
       <a href="#roadmap">قريبًا</a>
     </div>
-<div id="siteStats" class="site-stats" hidden></div>
   </div>
 </footer>
 
-<!-- عدّاد زوار الموقع: خارجي وبسيط، بيتنفّذ بعد تحميل الصفحة. لو الخدمة وقعت مفيش أي أثر على الصفحة. -->
-<script>
-(function () {
-  try {
-    var NS = "matach-ahmed", VIS = "site-visitors", VIEW = "site-views";
-    var BASE = "https://abacus.jasoncameron.dev/";
-    var SEEN = "mtc_visitor_v1", TTL = 180 * 24 * 60 * 60 * 1000;
-    function hit(k) {
-      try {
-        fetch(BASE + "hit/" + NS + "/" + k, { cache: "no-store", keepalive: true }).catch(function () { });
-      } catch (e) { }
-    }
-    hit(VIEW);
-    var last = 0;
-    try { last = parseInt(localStorage.getItem(SEEN) || "0", 10) || 0; } catch (e) { }
-    if (!last || Date.now() - last > TTL) {
-      hit(VIS);
-      try { localStorage.setItem(SEEN, String(Date.now())); } catch (e) { }
-    }
-  } catch (e) { }
-})();
-</script>
-<script>
-(function () {
-  var box = document.getElementById("siteStats");
-  if (!box || !window.fetch) return;
-  var BASE = "https://abacus.jasoncameron.dev/get/matach-ahmed/";
-  function num(v) { try { return Number(v).toLocaleString("en-US"); } catch (e) { return String(v); } }
-  function get(k) {
-    return fetch(BASE + k, { cache: "no-store" }).then(function (r) {
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      return r.json();
-    }).then(function (d) {
-      if (d && d.value != null) return d.value;
-      throw new Error("no value");
-    });
-  }
-  function attempt(left) {
-    Promise.all([get("site-visitors"), get("site-views")]).then(function (v) {
-      if (v[0] == null && v[1] == null) return;
-      box.innerHTML = "زوار الموقع <b>" + num(v[0]) + "</b> · زيارات <b>" + num(v[1]) + "</b>";
-      box.hidden = false;
-    }).catch(function () {
-      // الخدمة لسه ما سجلتش الزيارة دي أو مش متاحة: نحاول مرة كمان وبعدها نسيبها
-      if (left > 0) setTimeout(function () { attempt(left - 1); }, 1600);
-    });
-  }
-  attempt(2);
-})();
-</script>
 </body>
 </html>
